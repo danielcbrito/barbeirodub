@@ -34,3 +34,6 @@ Todas as alterações, novos componentes, telas e fluxos no sistema Dub / Barbei
 - Use `useBarberReportData` and `barberReportMetrics` for live home/report revenue and comparisons; shared scoped pagination prevents divergent totals and PostgREST truncation.
 - Recognize completed non-free standalone services at final appointment price plus recorded cash and paid non-cash subscription receipts; never estimate missing months or add plan-use prices again.
 - Compute performance only from observed factors with coverage and absent-data states; compare elapsed monthly days for performance trends to avoid penalizing unfinished periods.
+
+## Barber own payment accounts
+- Each barber (except the main-account owner) receives client Pix only in an own approved Woovi affiliate or Mercado Pago OAuth account with its matching server-only credential; tenant ownership never grants a worker's eligibility, legacy subaccounts cannot be recreated by workers, and charges fail closed otherwise. Client eligibility reads only the trigger-synchronized `barber_pix_availability` projection, never credential tables.

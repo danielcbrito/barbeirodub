@@ -1,7 +1,6 @@
 import { motion } from "framer-motion";
-import { Settings, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import logoDub from "@/assets/logo-dub.png";
 
 interface MaintenanceScreenProps {
   message?: string;
@@ -9,104 +8,74 @@ interface MaintenanceScreenProps {
 }
 
 export function MaintenanceScreen({ message, onExit }: MaintenanceScreenProps) {
-  const defaultMessage = "Estamos realizando melhorias no sistema. Por favor, tente novamente mais tarde.";
-  
-  return (
-    <div className="min-h-screen bg-gradient-to-b from-background via-background to-background/95 flex flex-col items-center justify-center p-6 relative overflow-hidden">
-      {/* Subtle background pattern */}
-      <div className="absolute inset-0 opacity-[0.02]">
-        <div 
-          className="absolute inset-0"
-          style={{
-            backgroundImage: `radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0)`,
-            backgroundSize: '40px 40px'
-          }}
-        />
-      </div>
+  const defaultMessage =
+    "Estamos em manutenção. Retornamos na segunda-feira, 30 de novembro de 2026.";
 
-      {/* Content */}
+  return (
+    <div
+      className="fixed inset-0 z-[999999] bg-background flex flex-col items-center justify-center p-8 overflow-hidden"
+    >
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="relative z-10 flex flex-col items-center text-center max-w-sm w-full"
+        className="flex flex-col items-center text-center max-w-md w-full space-y-6"
       >
-        {/* Logo */}
-        <motion.img
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.3, delay: 0.1 }}
-          src={logoDub}
-          alt="Barbearia DUB"
-          className="w-20 h-20 object-contain mb-6"
-        />
-
-        {/* Status indicator */}
+        {/* Logo DUB — D oficial (imagem) + ub (texto) */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 0.2 }}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 mb-6"
+          transition={{ duration: 0.4, delay: 0.1 }}
+          className="flex items-center gap-1.5"
         >
-          <Settings className="w-3.5 h-3.5 text-primary animate-[spin_3s_linear_infinite]" />
-          <span className="text-xs font-medium text-primary">Manutenção em andamento</span>
+          <img
+            src="/auth-assets/dub_logo_d.png"
+            alt="D"
+            className="h-12 w-auto object-contain block dark:invert select-none"
+            draggable={false}
+          />
+          <span className="text-[36px] font-bold text-foreground tracking-tight leading-none">
+            ub
+          </span>
         </motion.div>
 
-        {/* Title */}
+        {/* Título */}
         <motion.h1
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 0.25 }}
-          className="text-xl font-semibold text-foreground mb-3"
+          transition={{ delay: 0.2 }}
+          className="text-xl font-semibold text-foreground tracking-tight"
         >
-          Sistema Temporariamente Indisponível
+          Estamos em manutenção
         </motion.h1>
 
-        {/* Message */}
+        {/* Mensagem */}
         <motion.p
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 0.3 }}
-          className="text-sm text-muted-foreground mb-8 leading-relaxed"
+          transition={{ delay: 0.25 }}
+          className="text-sm text-muted-foreground leading-relaxed max-w-sm"
         >
           {message || defaultMessage}
         </motion.p>
 
-        {/* Divider */}
-        <motion.div
-          initial={{ opacity: 0, scaleX: 0 }}
-          animate={{ opacity: 1, scaleX: 1 }}
-          transition={{ delay: 0.35 }}
-          className="w-16 h-px bg-border mb-8"
-        />
-
-        {/* Exit Button */}
+        {/* Botão Voltar */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 0.4 }}
+          transition={{ delay: 0.3 }}
           className="w-full"
         >
           <Button
             onClick={onExit}
             variant="outline"
-            className="w-full h-11 text-sm font-medium gap-2 border-border/50 hover:bg-secondary/50"
+            className="w-full h-11 rounded-full text-sm font-medium gap-2 border-border/50 hover:bg-muted"
           >
             <ArrowLeft className="w-4 h-4" />
-            Voltar
+            Voltar para o início
           </Button>
         </motion.div>
       </motion.div>
-
-      {/* Footer */}
-      <motion.p
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.5 }}
-        className="absolute bottom-4 text-muted-foreground/60 text-[10px] tracking-wide uppercase"
-      >
-        Agradecemos a compreensão
-      </motion.p>
     </div>
   );
 }

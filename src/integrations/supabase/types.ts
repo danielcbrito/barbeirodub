@@ -162,6 +162,7 @@ export type Database = {
           google_event_id: string | null
           hora: string
           id: string
+          inicio_em: string | null
           is_free: boolean | null
           motivo_remarcacao: string | null
           observacoes: string | null
@@ -195,6 +196,7 @@ export type Database = {
           google_event_id?: string | null
           hora: string
           id?: string
+          inicio_em?: string | null
           is_free?: boolean | null
           motivo_remarcacao?: string | null
           observacoes?: string | null
@@ -228,6 +230,7 @@ export type Database = {
           google_event_id?: string | null
           hora?: string
           id?: string
+          inicio_em?: string | null
           is_free?: boolean | null
           motivo_remarcacao?: string | null
           observacoes?: string | null
@@ -1381,6 +1384,192 @@ export type Database = {
           },
           {
             foreignKeyName: "barber_home_snapshot_barbeiro_id_fkey"
+            columns: ["barbeiro_id"]
+            isOneToOne: true
+            referencedRelation: "barbeiros_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      barber_mp_credentials: {
+        Row: {
+          access_token: string
+          barbeiro_id: string
+          created_at: string
+          expires_at: string
+          mp_user_id: string | null
+          refresh_token: string
+        }
+        Insert: {
+          access_token: string
+          barbeiro_id: string
+          created_at?: string
+          expires_at: string
+          mp_user_id?: string | null
+          refresh_token: string
+        }
+        Update: {
+          access_token?: string
+          barbeiro_id?: string
+          created_at?: string
+          expires_at?: string
+          mp_user_id?: string | null
+          refresh_token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "barber_mp_credentials_barbeiro_id_fkey"
+            columns: ["barbeiro_id"]
+            isOneToOne: true
+            referencedRelation: "barbeiros"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "barber_mp_credentials_barbeiro_id_fkey"
+            columns: ["barbeiro_id"]
+            isOneToOne: true
+            referencedRelation: "barbeiros_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      barber_payment_accounts: {
+        Row: {
+          barbeiro_id: string
+          created_at: string
+          email: string | null
+          full_name: string | null
+          id: string
+          owner_cpf: string | null
+          phone: string | null
+          pix_key: string | null
+          provider: string
+          status: string
+          status_message: string | null
+          tax_id: string | null
+          tax_type: string
+          tenant_id: string | null
+          updated_at: string
+          user_id: string
+          woovi_company_id: string | null
+        }
+        Insert: {
+          barbeiro_id: string
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id?: string
+          owner_cpf?: string | null
+          phone?: string | null
+          pix_key?: string | null
+          provider?: string
+          status?: string
+          status_message?: string | null
+          tax_id?: string | null
+          tax_type?: string
+          tenant_id?: string | null
+          updated_at?: string
+          user_id: string
+          woovi_company_id?: string | null
+        }
+        Update: {
+          barbeiro_id?: string
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id?: string
+          owner_cpf?: string | null
+          phone?: string | null
+          pix_key?: string | null
+          provider?: string
+          status?: string
+          status_message?: string | null
+          tax_id?: string | null
+          tax_type?: string
+          tenant_id?: string | null
+          updated_at?: string
+          user_id?: string
+          woovi_company_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "barber_payment_accounts_barbeiro_id_fkey"
+            columns: ["barbeiro_id"]
+            isOneToOne: true
+            referencedRelation: "barbeiros"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "barber_payment_accounts_barbeiro_id_fkey"
+            columns: ["barbeiro_id"]
+            isOneToOne: true
+            referencedRelation: "barbeiros_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      barber_payment_credentials: {
+        Row: {
+          app_id: string
+          barbeiro_id: string
+          created_at: string
+        }
+        Insert: {
+          app_id: string
+          barbeiro_id: string
+          created_at?: string
+        }
+        Update: {
+          app_id?: string
+          barbeiro_id?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "barber_payment_credentials_barbeiro_id_fkey"
+            columns: ["barbeiro_id"]
+            isOneToOne: true
+            referencedRelation: "barbeiros"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "barber_payment_credentials_barbeiro_id_fkey"
+            columns: ["barbeiro_id"]
+            isOneToOne: true
+            referencedRelation: "barbeiros_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      barber_pix_availability: {
+        Row: {
+          barbeiro_id: string
+          can_receive_pix: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          barbeiro_id: string
+          can_receive_pix?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          barbeiro_id?: string
+          can_receive_pix?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "barber_pix_availability_barbeiro_id_fkey"
+            columns: ["barbeiro_id"]
+            isOneToOne: true
+            referencedRelation: "barbeiros"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "barber_pix_availability_barbeiro_id_fkey"
             columns: ["barbeiro_id"]
             isOneToOne: true
             referencedRelation: "barbeiros_public"
@@ -2562,6 +2751,54 @@ export type Database = {
           last_activity?: string | null
           os?: string | null
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      dividas: {
+        Row: {
+          agendamento_id: string
+          barbeiro_id: string
+          cliente_id: string
+          criado_em: string
+          id: string
+          pago_em: string | null
+          pix_id: string | null
+          pix_qr_code: string | null
+          status: string
+          updated_at: string
+          valor_barbeiro: number
+          valor_plataforma: number
+          valor_total: number
+        }
+        Insert: {
+          agendamento_id: string
+          barbeiro_id: string
+          cliente_id: string
+          criado_em?: string
+          id?: string
+          pago_em?: string | null
+          pix_id?: string | null
+          pix_qr_code?: string | null
+          status?: string
+          updated_at?: string
+          valor_barbeiro?: number
+          valor_plataforma?: number
+          valor_total?: number
+        }
+        Update: {
+          agendamento_id?: string
+          barbeiro_id?: string
+          cliente_id?: string
+          criado_em?: string
+          id?: string
+          pago_em?: string | null
+          pix_id?: string | null
+          pix_qr_code?: string | null
+          status?: string
+          updated_at?: string
+          valor_barbeiro?: number
+          valor_plataforma?: number
+          valor_total?: number
         }
         Relationships: []
       }
@@ -6703,6 +6940,10 @@ export type Database = {
           total_saques: number
         }[]
       }
+      cancelar_agendamento_cliente: {
+        Args: { p_agendamento_id: string; p_user_id: string }
+        Returns: Json
+      }
       cancellation_fee_amount:
         | {
             Args: {
@@ -6867,6 +7108,13 @@ export type Database = {
         Returns: Json
       }
       get_barber_app_context_fast: { Args: never; Returns: Json }
+      get_barber_booking_payment_accounts: {
+        Args: { p_barbeiro_id: string; p_tenant_id: string }
+        Returns: {
+          provider: string
+          status: string
+        }[]
+      }
       get_barber_boot_bundle: { Args: never; Returns: Json }
       get_barber_dashboard_fast: {
         Args: { p_barbeiro_id: string }
@@ -7148,6 +7396,10 @@ export type Database = {
         Returns: Json
       }
       refresh_barber_home_snapshot: {
+        Args: { p_barbeiro_id: string }
+        Returns: undefined
+      }
+      refresh_barber_pix_availability: {
         Args: { p_barbeiro_id: string }
         Returns: undefined
       }

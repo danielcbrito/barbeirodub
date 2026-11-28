@@ -1,5 +1,12 @@
 # Payment provider cleanup
 
+## Subcontas removidas e PIX por conta própria
+- [x] Desvincular as subcontas antigas de todos os barbeiros, exceto Túlio, preservando o histórico e a conexão Mercado Pago do Barbeiro Teste.
+- [x] Expor ao cliente somente a disponibilidade segura do PIX, sincronizada com a conta aprovada e a credencial do próprio barbeiro.
+- [x] Ajustar Finanças, agendamento e cobrança para aplicar a mesma regra; 6 testes passaram, as funções passaram na checagem de tipos e a compilação terminou sem erros.
+- [ ] Repetir o agendamento e a criação de conta com usuários autenticados — o Supabase externo não permite injetar uma sessão automática no navegador desta verificação.
+- [ ] Excluir as subcontas antigas na Woovi somente após conferir e sacar os saldos restantes; nenhum valor foi movido nesta etapa.
+
 ## Recorrência com cartão tokenizado — documento enviado
 - [x] Validar na documentação oficial Woovi: a API pública de cartão documenta cobrança avulsa e não documenta card_id/customer_id reutilizável nem o campo para cobrar esse token.
 - [ ] Implementar tokenização e renovação diária — bloqueado até a Woovi fornecer o contrato oficial de cobrança off-session, consentimento e retentativas; nenhum campo ou cron foi criado.
@@ -47,3 +54,10 @@
 - [ ] Verify authenticated real Pix, subscriptions, shop, withdrawals and bank callbacks — blocked by unavailable external authenticated test session and unverified bank event setup.
 - [ ] Confirm removal of external Asaas secrets and two legacy subaccount endpoints — tools returned not found / deletion failed, external state not confirmed.
 - [ ] Complete partial-credit + online payment parity — currently fails closed; needs atomic credit-consumption design and validation before enabling.
+
+## Recebimento no nome do barbeiro
+- [x] Cadastro na Carteira, função de onboarding, cobrança pela conta própria
+- [ ] Bloqueado: Woovi precisa habilitar o modelo parceiro (escopos PARTNER_COMPANY_POST/GET, PARTNER_APPLICATION_POST) na conta principal
+- [ ] Webhook/consulta de status de cobranças das contas afiliadas e split de comissão para o dono
+- [x] Subcontas fora do fluxo: sem split novo, Finanças exige criar conta própria, barbeiros novos ganham cadastro automático
+- [ ] Apagar subcontas no banco Woovi só depois de sacar o saldo restante de cada uma
