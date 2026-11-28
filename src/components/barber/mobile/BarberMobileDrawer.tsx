@@ -141,7 +141,7 @@ export function BarberMobileDrawer({
               style={{ background: 'hsl(var(--background))' }}
             >
               {/* Header */}
-              <div className="flex items-center justify-between p-5 border-b border-border">
+              <div className="flex items-center justify-between border-b border-border px-5 pb-5" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
                 <div className="flex items-center gap-3">
                   <div className="relative">
                     {!tenantNome ? (
