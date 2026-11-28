@@ -20,37 +20,6 @@ const DIAS_SEMANA = [
   'Quinta-feira', 'Sexta-feira', 'Sábado'
 ];
 
-export const formatTimeClean = (value: string | null | undefined, fallback = '09:00'): string => {
-  if (!value) return fallback;
-  const trimmed = String(value).trim();
-  const match = trimmed.match(/^(\d{1,2}):(\d{2})/);
-  if (match) {
-    const h = match[1].padStart(2, '0');
-    const m = match[2].padStart(2, '0');
-    return `${h}:${m}`;
-  }
-  return fallback;
-};
-
-const timeToMinutes = (
-  value: string | null | undefined,
-  fallback = 0,
-  isCloseTime = false
-): number => {
-  if (!value) return fallback;
-  const trimmed = String(value).trim();
-  const match = trimmed.match(/^(\d{1,2}):(\d{2})/);
-  if (match) {
-    const h = parseInt(match[1], 10);
-    const m = parseInt(match[2], 10);
-    if (isCloseTime && h === 0 && m === 0) {
-      return 24 * 60; // 1440 min
-    }
-    return h * 60 + m;
-  }
-  return fallback;
-};
-
 interface BarberHorariosProps {
   barberContext: BarberContext;
 }
@@ -61,48 +30,6 @@ export function BarberHorarios({ barberContext }: BarberHorariosProps) {
 
   /* ── TanStack Query: configurações de horário ── */
   const { data: queryConfigs = [], isLoading: loading } = useBarberHorarioConfig(barberContext.barbeiroId);
-
-  /* ── Horários da barbearia (unidade/tenant/global) para validação de limites ── */
-  const { data: companyHours } = useQuery({
-    queryKey: ['company-hours-tenant', barberContext.tenantId],
-    staleTime: STALE_TIMES.HORARIOS,
-    queryFn: async () => {
-      // 1. Template global como base (todos os 7 dias)
-      const { data: globalData } = await supabase
-        .from('configuracoes_horario')
-        .select('dia_semana, aberto, hora_abertura, hora_fechamento')
-        .order('dia_semana');
-
-      const map = new Map<number, any>();
-      (globalData || []).forEach(r => map.set(r.dia_semana, {
-        dia_semana: r.dia_semana,
-        aberto: r.aberto ?? true,
-        hora_abertura: formatTimeClean(r.hora_abertura, '09:00'),
-        hora_fechamento: formatTimeClean(r.hora_fechamento, '20:00'),
-      }));
-
-      // 2. Sobrepor com tenant/unidade
-      if (barberContext.tenantId) {
-        const { data: unitData } = await (supabase as any)
-          .from('configuracoes_horario_unidade')
-          .select('dia_semana, aberto, hora_abertura, hora_fechamento')
-          .eq('tenant_id', barberContext.tenantId)
-          .order('dia_semana');
-        (unitData || []).forEach((r: any) => {
-          if (typeof r.dia_semana === 'number') {
-            map.set(r.dia_semana, {
-              dia_semana: r.dia_semana,
-              aberto: r.aberto ?? true,
-              hora_abertura: formatTimeClean(r.hora_abertura, map.get(r.dia_semana)?.hora_abertura || '09:00'),
-              hora_fechamento: formatTimeClean(r.hora_fechamento, map.get(r.dia_semana)?.hora_fechamento || '20:00'),
-            });
-          }
-        });
-      }
-
-      return Array.from(map.values()).sort((a, b) => a.dia_semana - b.dia_semana);
-    },
-  });
 
   /* ── Estado local para edição otimista ── */
   const [localConfigs, setLocalConfigs] = useState<HorarioConfig[] | null>(null);
@@ -191,59 +118,8 @@ export function BarberHorarios({ barberContext }: BarberHorariosProps) {
     checkChanges(next);
   };
 
-  /**
-   * Valida se os horários do barbeiro estão dentro da janela de funcionamento da barbearia.
-   * Se targetDiaSemana for informado, valida APENAS aquele dia específico.
-   * Retorna null se OK, ou string de erro descritiva.
-   */
-  const validateAgainstCompanyHours = (cfgs: HorarioConfig[], targetDiaSemana?: number): string | null => {
-    if (!companyHours || companyHours.length === 0) return null; // Sem referência global, libera
-
-    const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-
-    const configsToValidate = targetDiaSemana !== undefined
-      ? cfgs.filter(c => c.dia_semana === targetDiaSemana)
-      : cfgs;
-
-    for (const barberCfg of configsToValidate) {
-      if (!barberCfg.aberto) continue; // Dia fechado para o barbeiro, OK
-
-      const companyCfg = companyHours.find(c => c.dia_semana === barberCfg.dia_semana);
-      if (companyCfg && companyCfg.aberto === false) {
-        return `${DIAS[barberCfg.dia_semana]}: a barbearia está fechada neste dia. Você não pode abrir.`;
-      }
-      if (!companyCfg) continue;
-
-      const barberOpenMin = timeToMinutes(barberCfg.hora_abertura, 9 * 60, false);
-      const barberCloseMin = timeToMinutes(barberCfg.hora_fechamento, 18 * 60, true);
-      const companyOpenMin = timeToMinutes(companyCfg.hora_abertura, 9 * 60, false);
-      const companyCloseMin = timeToMinutes(companyCfg.hora_fechamento, 20 * 60, true);
-
-      const barberOpen = formatTimeClean(barberCfg.hora_abertura, '09:00');
-      const barberClose = formatTimeClean(barberCfg.hora_fechamento, '18:00');
-      const companyOpen = formatTimeClean(companyCfg.hora_abertura, '09:00');
-      const companyClose = formatTimeClean(companyCfg.hora_fechamento, '20:00');
-
-      if (barberOpenMin < companyOpenMin) {
-        return `${DIAS[barberCfg.dia_semana]}: seu horário de abertura (${barberOpen}) é antes do horário da barbearia (${companyOpen}).`;
-      }
-      if (barberCloseMin > companyCloseMin) {
-        return `${DIAS[barberCfg.dia_semana]}: seu horário de fechamento (${barberClose}) é depois do horário da barbearia (${companyClose}).`;
-      }
-    }
-
-    return null;
-  };
-
   const saveConfigs = async (targetDiaSemana?: number): Promise<boolean> => {
     const current = localConfigs ?? configs;
-
-    // Validar limites da barbearia (específico do dia ou todos)
-    const validationError = validateAgainstCompanyHours(current, targetDiaSemana);
-    if (validationError) {
-      toast.error(validationError, { duration: 5000 });
-      return false;
-    }
 
     const configsToSave = targetDiaSemana !== undefined
       ? current.filter(c => c.dia_semana === targetDiaSemana)
@@ -296,13 +172,6 @@ export function BarberHorarios({ barberContext }: BarberHorariosProps) {
       }
       return cfg;
     });
-
-    // Validar contra limites da barbearia
-    const validationError = validateAgainstCompanyHours(updated);
-    if (validationError) {
-      toast.error(validationError, { duration: 5000 });
-      return;
-    }
 
     setLocalConfigs(updated);
 
