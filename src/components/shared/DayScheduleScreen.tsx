@@ -219,7 +219,7 @@ export function DayScheduleScreen({
   return (
     <div className="w-full max-w-lg mx-auto flex-1 flex flex-col min-h-full pb-28">
       {/* ── Header: Seta alinhada à esquerda + Título do dia + Switch Aberto/Fechado ── */}
-      <div className="flex items-center gap-2 min-h-[56px] py-1 border-b border-border/15 mb-3">
+      <div className="flex items-center gap-2 min-h-[56px] border-b border-border/15 mb-3 pb-1" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         {!hideBackArrow && (
           <button
             type="button"
