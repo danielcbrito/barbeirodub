@@ -458,7 +458,7 @@ export function BarberHorarios({ barberContext }: BarberHorariosProps) {
   if (activeSubScreen === 'ferias') {
     return (
       <div className="w-full max-w-lg space-y-4 animate-fade-in">
-        <div className="flex items-center gap-2 min-h-[56px] py-1">
+        <div className="flex items-center gap-2 min-h-[56px] pb-1" style={{ paddingTop: 'max(env(safe-area-inset-top), 44px)' }}>
           <button
             type="button"
             onClick={() => setActiveSubScreen(null)}
@@ -482,7 +482,7 @@ export function BarberHorarios({ barberContext }: BarberHorariosProps) {
   if (activeSubScreen === 'excecoes') {
     return (
       <div className="w-full max-w-lg space-y-4 animate-fade-in">
-        <div className="flex items-center gap-2 min-h-[56px] py-1">
+        <div className="flex items-center gap-2 min-h-[56px] pb-1" style={{ paddingTop: 'max(env(safe-area-inset-top), 44px)' }}>
           <button
             type="button"
             onClick={() => setActiveSubScreen(null)}
