@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import mercadoPagoLogo from "@/assets/banks/mercado-pago.png";
-import mpRealPhoneArtwork from "@/assets/banks/mp-real-phone-artwork.png";
 
 type Acc = {
   id: string | null;
@@ -235,21 +234,21 @@ export function OwnAccountGate({ barbeiroId, onBack, children }: { barbeiroId: s
             transition={{ duration: 0.2, ease: "easeOut" }}
             className="mt-6 space-y-4"
           >
-            {/* Cartão 1: Mercado Pago (100% idêntico à referência visual com arte do celular real) */}
-            <div className="relative rounded-[26px] border border-[#0066FF]/25 dark:border-[#3B82F6]/35 bg-white dark:bg-card p-5 pt-6 shadow-[0_8px_30px_rgba(0,102,255,0.06)] overflow-hidden">
-              {/* Ilustração oficial do smartphone com tela real do Mercado Pago e ondas suaves */}
-              <div className="pointer-events-none absolute top-0 right-0 w-[172px] sm:w-[195px] h-[195px] sm:h-[215px] overflow-hidden rounded-tr-[25px]">
-                <img
-                  src={mpRealPhoneArtwork}
-                  alt="Mercado Pago App"
-                  className="w-full h-full object-contain object-top-right select-none"
-                  draggable={false}
-                />
-              </div>
+            {/* Cartão 1: Mercado Pago (Minimalista, sério e com cores de destaque sutis) */}
+            <div className="relative rounded-[26px] border border-[#0066FF]/25 dark:border-[#3B82F6]/35 bg-white dark:bg-card p-5 pt-6 shadow-[0_4px_24px_rgba(0,102,255,0.06)] overflow-hidden">
+              {/* Cores de fundo sutis: degradê difuso azul e amarelo suave característicos do Mercado Pago */}
+              <div
+                className="pointer-events-none absolute -right-12 -top-12 w-48 h-48 rounded-full bg-gradient-to-br from-amber-400/[0.10] via-[#0066FF]/[0.06] to-transparent blur-3xl"
+                aria-hidden="true"
+              />
+              <div
+                className="pointer-events-none absolute -left-8 -bottom-8 w-40 h-40 rounded-full bg-[#0066FF]/[0.04] blur-2xl"
+                aria-hidden="true"
+              />
 
               <div className="relative z-10">
-                {/* Topo do cartão: Logo oficial + Selo com estrela amarela */}
-                <div className="flex items-center gap-2.5">
+                {/* Topo do cartão: Logo oficial + Selo Recomendado sério */}
+                <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2 select-none">
                     <img
                       src={mercadoPagoLogo}
@@ -263,17 +262,17 @@ export function OwnAccountGate({ barbeiroId, onBack, children }: { barbeiroId: s
                     </div>
                   </div>
 
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/95 dark:bg-card/95 border border-[#0066FF]/20 text-[#0066FF] dark:text-[#4C9AFF] text-[11.5px] font-semibold shadow-xs select-none">
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0066FF]/[0.08] dark:bg-[#0066FF]/20 text-[#0066FF] dark:text-[#4C9AFF] text-[11px] font-semibold border border-[#0066FF]/25 tracking-tight select-none">
+                    <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
                     <span>Recomendado</span>
                   </span>
                 </div>
 
-                {/* Título e descrição ajustados para respirar ao lado do celular */}
-                <h2 className="mt-4 text-[19px] sm:text-[20px] font-bold text-foreground tracking-tight leading-snug pr-[120px]">
+                {/* Título e descrição sem o celular na frente, com respiro total */}
+                <h2 className="mt-4 text-[19px] sm:text-[20px] font-bold text-foreground tracking-tight leading-snug">
                   Receba com segurança
                 </h2>
-                <p className="mt-1.5 text-[13px] text-muted-foreground leading-relaxed pr-[110px]">
+                <p className="mt-1.5 text-[13.5px] text-muted-foreground leading-relaxed">
                   Pagamentos via Pix rápidos e protegidos com a confiabilidade do Mercado Pago.
                 </p>
 
