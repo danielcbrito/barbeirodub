@@ -232,54 +232,59 @@ export function OwnAccountGate({ barbeiroId, onBack, children }: { barbeiroId: s
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.2, ease: "easeOut" }}
-            className="mt-6 space-y-4"
+            className="mt-5 space-y-4"
           >
-            {/* Cartão 1: Mercado Pago (Minimalista, sério e com cores de destaque sutis) */}
-            <div className="relative rounded-[26px] border border-[#0066FF]/25 dark:border-[#3B82F6]/35 bg-white dark:bg-card p-5 pt-6 shadow-[0_4px_24px_rgba(0,102,255,0.06)] overflow-hidden">
-              {/* Cores de fundo sutis: degradê difuso azul e amarelo suave característicos do Mercado Pago */}
+            {/* ── CARTÃO 1: MERCADO PAGO ── */}
+            <div className="relative rounded-[22px] border border-[#0066FF]/30 bg-white dark:bg-card overflow-hidden shadow-[0_4px_24px_rgba(0,102,255,0.08)]">
+
+              {/* Fundo azul-claro suave (imita o gradiente do banner de referência) */}
               <div
-                className="pointer-events-none absolute -right-12 -top-12 w-48 h-48 rounded-full bg-gradient-to-br from-amber-400/[0.10] via-[#0066FF]/[0.06] to-transparent blur-3xl"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#E8F0FF] via-[#D6E8FF] to-[#C8DFFF] opacity-60"
                 aria-hidden="true"
               />
+              {/* Brilho circular à direita */}
               <div
-                className="pointer-events-none absolute -left-8 -bottom-8 w-40 h-40 rounded-full bg-[#0066FF]/[0.04] blur-2xl"
+                className="pointer-events-none absolute -right-10 -top-10 w-52 h-52 rounded-full bg-[#0066FF]/10 blur-3xl"
                 aria-hidden="true"
               />
 
-              <div className="relative z-10">
-                {/* Topo do cartão: Logo oficial + Selo Recomendado sério */}
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 select-none">
-                    <img
-                      src={mercadoPagoLogo}
-                      alt="Mercado Pago"
-                      className="h-8 w-auto object-contain shrink-0 select-none"
-                      draggable={false}
-                    />
-                    <div className="leading-none tracking-tight select-none">
-                      <span className="text-[16px] font-extrabold text-[#12264A] dark:text-white">mercado</span>
-                      <span className="text-[16px] font-extrabold text-[#00AEEF]"> pago</span>
-                    </div>
-                  </div>
-
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0066FF]/[0.08] dark:bg-[#0066FF]/20 text-[#0066FF] dark:text-[#4C9AFF] text-[11px] font-semibold border border-[#0066FF]/25 tracking-tight select-none">
-                    <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+              <div className="relative z-10 p-5">
+                {/* Linha superior: selo Recomendado */}
+                <div className="mb-3">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0066FF] text-white text-[11px] font-semibold tracking-tight select-none shadow-sm">
+                    <Star className="w-3 h-3 fill-white text-white" />
                     <span>Recomendado</span>
                   </span>
                 </div>
 
-                {/* Título e descrição sem o celular na frente, com respiro total */}
-                <h2 className="mt-4 text-[19px] sm:text-[20px] font-bold text-foreground tracking-tight leading-snug">
-                  Receba com segurança
+                {/* Logo Mercado Pago */}
+                <div className="flex items-center gap-2 mb-4 select-none">
+                  <img
+                    src={mercadoPagoLogo}
+                    alt="Mercado Pago"
+                    className="h-9 w-auto object-contain shrink-0"
+                    draggable={false}
+                  />
+                  <div className="leading-[1.1] tracking-tight">
+                    <div className="text-[17px] font-extrabold text-[#12264A] dark:text-white leading-none">mercado</div>
+                    <div className="text-[17px] font-extrabold text-[#00AEEF] leading-none">pago</div>
+                  </div>
+                </div>
+
+                {/* Título */}
+                <h2 className="text-[20px] font-extrabold text-[#12264A] dark:text-white tracking-tight leading-snug mb-1.5">
+                  Conectar Mercado Pago
                 </h2>
-                <p className="mt-1.5 text-[13.5px] text-muted-foreground leading-relaxed">
-                  Pagamentos via Pix rápidos e protegidos com a confiabilidade do Mercado Pago.
+
+                {/* Descrição */}
+                <p className="text-[13.5px] text-[#4A6080] dark:text-muted-foreground leading-relaxed mb-5">
+                  Receba seus pagamentos com a segurança e a confiabilidade do Mercado Pago.
                 </p>
 
-                {/* Botão de ação principal em formato pílula */}
+                {/* Botão principal azul */}
                 <Button
                   type="button"
-                  className="w-full h-[50px] sm:h-[52px] rounded-full mt-5 bg-[#0066FF] hover:bg-[#0052CC] text-white font-semibold text-[15px] shadow-[0_6px_20px_rgba(0,102,255,0.25)] active:scale-[0.985] transition-all cursor-pointer border-0 flex items-center justify-center gap-2"
+                  className="w-full h-[52px] rounded-full bg-[#0066FF] hover:bg-[#0052CC] text-white font-semibold text-[15px] shadow-[0_6px_20px_rgba(0,102,255,0.30)] active:scale-[0.985] transition-all cursor-pointer border-0 flex items-center justify-center gap-2"
                   disabled={busy}
                   onClick={connectMp}
                 >
@@ -289,20 +294,28 @@ export function OwnAccountGate({ barbeiroId, onBack, children }: { barbeiroId: s
               </div>
             </div>
 
-            {/* Cartão 2: Crie sua conta na Dub pago */}
-            <div className="rounded-[26px] border border-border/80 dark:border-white/10 bg-white dark:bg-card p-5 sm:p-6 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
-              <h2 className="text-[19px] sm:text-[20px] font-bold text-foreground tracking-tight leading-snug">
-                Crie sua conta na Dub pago
-              </h2>
-              <p className="mt-1.5 text-[13px] text-muted-foreground leading-relaxed">
-                Taxas menores no Pix. Cadastro com CNPJ/MEI e documentos solicitados pelo banco.
+            {/* ── CARTÃO 2: CRIAR CONTA NA DUB ── */}
+            <div className="rounded-[22px] border border-gray-200 dark:border-white/10 bg-white dark:bg-card p-5 shadow-[0_2px_10px_rgba(0,0,0,0.04)]">
+              {/* Logo Dub + título inline */}
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-[52px] h-[52px] rounded-[14px] bg-[#E8232A] flex items-center justify-center shrink-0 shadow-sm">
+                  <span className="text-white text-[26px] font-extrabold tracking-tighter leading-none select-none">D</span>
+                </div>
+                <h2 className="text-[19px] font-extrabold text-foreground tracking-tight leading-snug">
+                  Criar conta na Dub
+                </h2>
+              </div>
+
+              {/* Descrição */}
+              <p className="text-[13px] text-muted-foreground leading-relaxed mb-5">
+                Taxa menor por Pix. Exige CNPJ/MEI e documentos, que o banco pede por e-mail.
               </p>
 
-              {/* Botão de ação secundário em formato pílula */}
+              {/* Botão outline */}
               <Button
                 type="button"
                 variant="outline"
-                className="w-full h-[50px] sm:h-[52px] rounded-full mt-5 border border-border/80 dark:border-white/15 bg-white dark:bg-transparent hover:bg-secondary/40 text-foreground font-semibold text-[15px] active:scale-[0.985] transition-all cursor-pointer flex items-center justify-center gap-2"
+                className="w-full h-[52px] rounded-full border border-gray-300 dark:border-white/15 bg-white dark:bg-transparent hover:bg-gray-50 text-foreground font-semibold text-[15px] active:scale-[0.985] transition-all cursor-pointer flex items-center justify-center gap-2"
                 disabled={busy}
                 onClick={() => setChoice("woovi")}
               >
