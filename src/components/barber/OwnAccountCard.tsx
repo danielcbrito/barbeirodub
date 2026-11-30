@@ -289,10 +289,10 @@ export function OwnAccountGate({ barbeiroId, onBack, children }: { barbeiroId: s
               </div>
             </div>
 
-            {/* Cartão 2: Crie sua conta Dubb pago (100% idêntico à referência visual) */}
+            {/* Cartão 2: Crie sua conta na Dub pago */}
             <div className="rounded-[26px] border border-border/80 dark:border-white/10 bg-white dark:bg-card p-5 sm:p-6 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
               <h2 className="text-[19px] sm:text-[20px] font-bold text-foreground tracking-tight leading-snug">
-                Crie sua conta Dubb pago
+                Crie sua conta na Dub pago
               </h2>
               <p className="mt-1.5 text-[13px] text-muted-foreground leading-relaxed">
                 Taxas menores no Pix. Cadastro com CNPJ/MEI e documentos solicitados pelo banco.
