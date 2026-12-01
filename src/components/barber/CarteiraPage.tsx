@@ -11,7 +11,6 @@ import {
   ArrowUpRight,
   Eye,
   EyeOff,
-  ChevronLeft,
   ChevronRight,
   RefreshCw,
   Calendar,
@@ -35,6 +34,7 @@ import {
 } from "@/components/ui/select";
 import pixLogo from "@/assets/pix-logo.png";
 import logoDub from "@/assets/logo-dub.png";
+import mercadoPagoLogo from "@/assets/banks/mercado-pago.png";
 import { OwnAccountGate, useOwnAccount } from "./OwnAccountCard";
 import {
   saveFinancialPin,
@@ -152,16 +152,16 @@ const SwipeToSendSlider = React.memo(function SwipeToSendSlider({
         disabled && "opacity-40 pointer-events-none"
       )}
     >
-      {/* Barra de progresso verde suave que acompanha o arrasto */}
+      {/* Barra de progresso suave que acompanha o arrasto */}
       <motion.div
-        className="absolute left-0 top-0 bottom-0 bg-emerald-500/15 rounded-full pointer-events-none"
+        className="absolute left-0 top-0 bottom-0 bg-primary/10 rounded-full pointer-events-none"
         style={{ width: progressWidth }}
       />
 
       {/* Texto de orientação com fade-out gradual */}
       <motion.span
         style={{ opacity: textOpacity }}
-        className="absolute inset-0 flex items-center justify-center text-[13px] font-medium text-muted-foreground pointer-events-none tracking-wide"
+        className="absolute inset-0 flex items-center justify-center text-[13px] font-medium text-foreground pointer-events-none tracking-wide"
       >
         {loading ? "transferindo..." : "deslize para transferir"}
       </motion.span>
@@ -174,8 +174,8 @@ const SwipeToSendSlider = React.memo(function SwipeToSendSlider({
         style={{ x }}
         onDragEnd={handleDragEnd}
         className={cn(
-          "relative z-10 w-[62px] h-[52px] rounded-[22px] bg-gradient-to-r from-[#174e42] to-[#0d332b] flex items-center justify-center text-white shadow-md cursor-grab active:cursor-grabbing active:scale-95 transition-transform",
-          isCompleted && "bg-emerald-600"
+          "relative z-10 w-[62px] h-[52px] rounded-[22px] bg-gradient-to-r from-foreground to-foreground/80 flex items-center justify-center text-white shadow-md cursor-grab active:cursor-grabbing active:scale-95 transition-transform",
+          isCompleted && "bg-foreground"
         )}
       >
         {loading ? (
@@ -194,7 +194,6 @@ interface CarteiraPageProps {
   barbeiroId: string;
   barbeiroNome: string;
   basePath?: string;
-  onBack?: () => void;
 }
 
 interface BarberRow {
@@ -787,7 +786,7 @@ function withTimeout<T>(promise: PromiseLike<T> | Promise<T>, ms = 3000, fallbac
 
 export function CarteiraPage(props: CarteiraPageProps) {
   return (
-    <OwnAccountGate barbeiroId={props.barbeiroId} onBack={props.onBack}>
+    <OwnAccountGate barbeiroId={props.barbeiroId}>
       <CarteiraPageInner {...props} />
     </OwnAccountGate>
   );
@@ -797,9 +796,10 @@ function CarteiraPageInner({
   barbeiroId,
   barbeiroNome,
   basePath = "/barbeiro",
-  onBack,
 }: CarteiraPageProps) {
   const ownAccount = useOwnAccount();
+  const isMercadoPago = ownAccount?.provider === "mercadopago";
+  const MP_URL = "https://www.mercadopago.com.br";
   const cached = walletCache.get(barbeiroId) || readLocalWalletCache(barbeiroId);
 
   // Inicialização instantânea do barbeiro (Zero Latency)
@@ -880,7 +880,7 @@ function CarteiraPageInner({
   const [savingPinSession, setSavingPinSession] = useState(false);
   const [completedWithdrawal, setCompletedWithdrawal] = useState<WithdrawalReceiptData | null>(null);
 
-  useStatusBarColor("#144439");
+  useStatusBarColor("#ffffff");
 
   const handleNumpadPress = useCallback((digit: string) => {
     setWithdrawValue((prev) => {
@@ -935,7 +935,6 @@ function CarteiraPageInner({
 
 
   const firstName = (barbeiroNome ?? "").split(" ")[0] || "Barbeiro";
-  const hasSubaccount = Boolean(barber?.woovi_pix_key);
 
 
   const loadBarber = useCallback(async () => {
@@ -2230,192 +2229,24 @@ function CarteiraPageInner({
     }
   };
 
-  if (ownAccount?.status === "approved") {
-    const isMercadoPago = ownAccount.provider === "mercadopago";
-    return (
-      <div className="w-full min-h-[calc(100vh-80px)] bg-background text-foreground px-4 py-8 sm:px-6">
-        <div className="mx-auto w-full max-w-md">
-          {onBack && (
-            <button
-              onClick={onBack}
-              className="w-10 h-10 -ml-2 mb-4 rounded-full flex items-center justify-center text-foreground hover:bg-muted"
-              aria-label="Voltar"
-            >
-              <ChevronLeft className="w-6 h-6" />
-            </button>
-          )}
-          <div className="rounded-2xl border border-border bg-card p-6">
-            <PixLogoImage size={36} className="mb-4" />
-            <h1 className="text-xl font-semibold">
-              {isMercadoPago ? "Conta Mercado Pago conectada" : "Conta Woovi ativa"}
-            </h1>
-            <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
-              {isMercadoPago
-                ? "O dinheiro dos seus clientes cai diretamente na sua conta do Mercado Pago. Consulte saldo, extrato e transferências no aplicativo do Mercado Pago."
-                : "Sua própria conta está apta a receber Pix dos clientes, sem usar a conta do proprietário da barbearia."}
-            </p>
-            <p className="text-sm text-muted-foreground mt-4 leading-relaxed">
-              A opção Pix é disponibilizada somente enquanto esta conta estiver aprovada e conectada.
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!hasSubaccount) {
-    return (
-      <div className="w-full min-h-[calc(100vh-80px)] bg-background text-foreground px-4 py-8 sm:px-6 flex flex-col justify-center relative">
-        <div className="mx-auto w-full max-w-md">
-          {onBack && (
-            <div className="mb-4 -ml-2">
-              <button
-                onClick={onBack}
-                className="w-10 h-10 rounded-full flex items-center justify-center text-foreground hover:bg-muted active:scale-95 transition-all cursor-pointer"
-                aria-label="Voltar"
-              >
-                <ChevronLeft className="w-6 h-6 stroke-[2.2]" />
-              </button>
-            </div>
-          )}
-
-          {loading ? (
-            <div className="w-full rounded-2xl min-h-[160px] flex items-center justify-center border border-border/80 bg-card">
-              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-            </div>
-          ) : (
-            <div className="w-full rounded-2xl border border-border/80 bg-card p-6 shadow-sm">
-              <div className="space-y-1 mb-5">
-                <PixLogoImage size={36} className="mb-3" />
-                <h2 className="text-[18px] font-bold tracking-tight text-foreground">
-                  Cadastrar sua conta
-                </h2>
-                <p className="text-[13px] leading-relaxed text-muted-foreground">
-                  Cadastre sua conta para receber os repasses dos agendamentos diretamente na sua conta.
-                </p>
-              </div>
-
-              <div className="space-y-4">
-                <div className="space-y-1.5">
-                  <Label className="text-[12px] font-medium text-muted-foreground">
-                    Nome do titular
-                  </Label>
-                  <Input
-                    value={formName}
-                    onChange={(e) => setFormName(e.target.value)}
-                    placeholder="Nome completo"
-                    className="h-11 rounded-xl bg-background border-border/80 text-[14px] focus:border-emerald-500/60 focus:ring-2 focus:ring-emerald-500/20 focus-visible:border-emerald-500/60 focus-visible:ring-2 focus-visible:ring-emerald-500/20 outline-none transition-colors"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label className="text-[12px] font-medium text-muted-foreground">
-                    Tipo de chave
-                  </Label>
-                  <Select
-                    value={formKeyType}
-                    onValueChange={(v) => {
-                      const nextType = v as PixKeyType;
-                      setFormKeyType(nextType);
-                      setFormKey("");
-                    }}
-                  >
-                    <SelectTrigger className="h-11 rounded-xl bg-background border-border/80 text-[14px] focus:border-emerald-500/60 focus:ring-2 focus:ring-emerald-500/20 focus-visible:border-emerald-500/60 focus-visible:ring-2 focus-visible:ring-emerald-500/20 ring-offset-0 outline-none transition-colors">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl border border-border/80 bg-card text-card-foreground shadow-2xl p-1">
-                      {(Object.keys(PIX_KEY_LABELS) as PixKeyType[]).map((k) => (
-                        <SelectItem
-                          key={k}
-                          value={k}
-                          className="rounded-lg text-[13.5px] cursor-pointer focus:bg-muted focus:text-foreground hover:bg-muted/70 transition-colors py-2"
-                        >
-                          {PIX_KEY_LABELS[k]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label className="text-[12px] font-medium text-muted-foreground">
-                    Chave Pix
-                  </Label>
-                  <Input
-                    value={formKey}
-                    onChange={(e) => {
-                      const formatted = formatPixKeyInput(e.target.value, formKeyType);
-                      setFormKey(formatted);
-                    }}
-                    placeholder={
-                      formKeyType === "email"
-                        ? "voce@exemplo.com"
-                        : formKeyType === "phone"
-                        ? "(11) 99999-9999"
-                        : formKeyType === "random"
-                        ? "chave-aleatoria-uuid"
-                        : "Somente números"
-                    }
-                    className="h-11 rounded-xl bg-background border-border/80 text-[14px] tabular-nums focus:border-emerald-500/60 focus:ring-2 focus:ring-emerald-500/20 focus-visible:border-emerald-500/60 focus-visible:ring-2 focus-visible:ring-emerald-500/20 outline-none transition-colors"
-                  />
-                </div>
-
-                <Button
-                  onClick={handleCreate}
-                  disabled={creating || !formName.trim() || !formKey.trim()}
-                  className="w-full h-11 rounded-full bg-foreground text-background font-medium text-[14px] hover:opacity-90 transition-all mt-2 cursor-pointer"
-                >
-                  {creating ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Salvando...
-                    </>
-                  ) : (
-                    "Cadastrar sua conta"
-                  )}
-                </Button>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="w-full bg-background text-foreground pt-0 relative">
-      {/* Sangria superior para overscroll / rubber-band no iOS com a cor exata do topo do gradiente */}
-      <div
-        className="absolute -top-[50vh] left-0 right-0 h-[50vh] bg-[#144439] pointer-events-none"
-        aria-hidden="true"
-      />
-      {/* HEADER VERDE: O gradiente natural do próprio header ocupa o topo e a status bar do iOS */}
+      {/* HEADER: fundo branco limpo, sem gradiente verde */}
       <header
-        className="w-full bg-gradient-to-b from-[#144439] via-[#0d2e27] to-[#071a16] text-white rounded-b-[28px] sm:rounded-b-[32px] shadow-lg relative z-10 overflow-hidden"
+        className="w-full bg-background text-foreground relative z-10"
         style={{
           paddingTop: "max(calc(env(safe-area-inset-top, 0px) + 6px), 14px)",
         }}
       >
-        {/* Glow sutil de fundo posicionado sem clipping no topo */}
-        <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-
         <div className="mx-auto w-full max-w-md px-4 pb-6 relative z-10">
-          {/* Barra Superior dentro do Header Verde: Voltar, Saudação, Nome e Sino/Refresh */}
+          {/* Barra Superior: Voltar, Saudação, Nome e Sino/Refresh */}
           <div className="flex items-center justify-between pt-1 pb-4">
             <div className="flex items-center gap-2">
-              {onBack && (
-                <button
-                  onClick={onBack}
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-white/90 hover:text-white hover:bg-white/10 active:scale-95 transition-all -ml-1 cursor-pointer"
-                  aria-label="Voltar"
-                >
-                  <ChevronLeft className="w-6 h-6 stroke-[2.2]" />
-                </button>
-              )}
               <div className="flex flex-col">
-                <span className="text-[12px] text-emerald-100/70 font-normal lowercase tracking-wide">
+                <span className="text-[12px] text-foreground font-normal lowercase tracking-wide">
                   {getGreeting()}
                 </span>
-                <span className="text-[17px] font-semibold text-white tracking-tight leading-tight">
+                <span className="text-[17px] font-semibold text-foreground tracking-tight leading-tight">
                   {firstName}
                 </span>
               </div>
@@ -2425,7 +2256,7 @@ function CarteiraPageInner({
             <button
               onClick={handleRefreshAll}
               disabled={refreshing}
-              className="relative p-2 rounded-full hover:bg-white/10 text-white/90 hover:text-white active:scale-95 transition-all cursor-pointer"
+              className="relative p-2 rounded-full hover:bg-muted text-foreground hover:text-foreground/80 active:scale-95 transition-all cursor-pointer"
               title="Atualizar carteira"
               aria-label="Notificações e atualização"
             >
@@ -2436,13 +2267,13 @@ function CarteiraPageInner({
           {/* Seção de Saldo */}
           <div className="pt-1">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[13px] text-emerald-100/75 font-normal tracking-wide">
+              <span className="text-[13px] text-foreground font-normal tracking-wide">
                 seu saldo total
               </span>
               <button
                 onClick={() => setShowBalance((v) => !v)}
                 aria-label="Mostrar ou ocultar saldo"
-                className="text-emerald-100/75 hover:text-white transition-colors p-1 cursor-pointer"
+                className="text-foreground hover:text-foreground/80 transition-colors p-1 cursor-pointer"
               >
                 {showBalance ? (
                   <Eye className="w-5 h-5 stroke-[1.8]" />
@@ -2452,43 +2283,56 @@ function CarteiraPageInner({
               </button>
             </div>
 
-            <p className="text-[36px] sm:text-[42px] font-bold tracking-tight text-white tabular-nums leading-none">
+            <p className="text-[36px] sm:text-[42px] font-bold tracking-tight text-foreground tabular-nums leading-none">
               {showBalance ? fmtBRL(availableCentavos) : "R$ ••••••"}
             </p>
 
 
 
             {blockedCentavos > 0 && (
-              <p className="text-[12px] text-emerald-200/70 font-normal mt-2">
+              <p className="text-[12px] text-foreground font-normal mt-2">
                 {showBalance ? fmtBRL(blockedCentavos) : "R$ ••••"} aguardando finalização do corte
               </p>
             )}
           </div>
 
-          {/* Dois botões em cápsula lado a lado (extrato & sacar) */}
-          <div className="flex items-center gap-3 pt-5">
-            <button
-              type="button"
-              onClick={() => setExtratoOpen(true)}
-              className="flex-1 h-11 rounded-full bg-[#0a1815]/80 hover:bg-[#0a1815] text-white text-[13.5px] font-medium flex items-center justify-center border border-white/15 active:scale-98 transition-all shadow-xs cursor-pointer"
-            >
-              extrato
-            </button>
+          {/* Botões: sacar (MP: só sacar, sem extrato ao lado) */}
+          {isMercadoPago ? (
+            <div className="pt-8">
+              <button
+                type="button"
+                onClick={() => (window.location.href = MP_URL)}
+                className="w-full h-[52px] rounded-full bg-foreground text-background font-semibold text-[16px] dark:bg-background dark:text-foreground flex items-center justify-center active:scale-98 transition-all cursor-pointer"
+              >
+                Sacar
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-3 pt-8">
+              <button
+                type="button"
+                onClick={() => setExtratoOpen(true)}
+                className="flex-1 h-[52px] rounded-full bg-foreground text-background font-medium text-[16px] dark:bg-background dark:text-foreground flex items-center justify-center active:scale-98 transition-all cursor-pointer"
+              >
+                extrato
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setWithdrawOpen(true)}
-              disabled={availableCentavos <= 0}
-              className="flex-1 h-11 rounded-full bg-white hover:bg-white/95 text-[#0a1815] text-[13.5px] font-semibold flex items-center justify-center active:scale-98 transition-all shadow-md disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
-            >
-              sacar
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={() => setWithdrawOpen(true)}
+                disabled={availableCentavos <= 0}
+                className="flex-1 h-[52px] rounded-full bg-foreground text-background font-semibold text-[16px] dark:bg-background dark:text-foreground flex items-center justify-center active:scale-98 transition-all disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+              >
+                sacar
+              </button>
+            </div>
+          )}
         </div>
       </header>
 
-      {/* CONTEÚDO PRINCIPAL (ABAIXO DO HEADER VERDE) */}
+      {/* Conteúdo principal com efeitos sutis de fundo */}
       <div className="relative z-10 px-4 pt-5 pb-12 sm:px-6">
+        <div className="absolute -top-24 right-0 w-72 h-72 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
         <div className="mx-auto w-full max-w-md space-y-5">
           {bankStatus === "disconnected" && (
             <div className="w-full rounded-2xl p-4 bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs space-y-2.5 shadow-sm">
@@ -2496,7 +2340,7 @@ function CarteiraPageInner({
                 <AlertCircle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <p className="font-semibold text-sm">Conexão com a subconta bancária indisponível</p>
-                  <p className="text-muted-foreground dark:text-amber-200/80 leading-relaxed">
+                  <p className="text-foreground dark:text-amber-200/80 leading-relaxed">
                     A credencial Woovi (AppID) no servidor está desatualizada ou revogada. Atualize o AppID no painel de APIs para que a carteira espelhe diretamente o saldo real da sua subconta.
                   </p>
                 </div>
@@ -2515,15 +2359,42 @@ function CarteiraPageInner({
               </div>
             </div>
           )}
-          {/* 2. CHAVE PIX CADASTRADA (Minimalista, refinada e adaptável ao tema claro/escuro) */}
-              <div className="w-full rounded-2xl p-4 sm:p-5 bg-card text-card-foreground border border-border/40 shadow-xs relative overflow-hidden transition-all">
+          {/* 2. CHAVE PIX / MERCADO PAGO BANNER */}
+          {isMercadoPago ? (
+            <div className="w-full rounded-[22px] border border-[#0066FF]/30 bg-[#E8F0FF]/40 shadow-[0_4px_24px_rgba(0,102,255,0.08)] overflow-hidden">
+              <div className="p-4 sm:p-5">
+                <div className="flex items-center justify-between gap-3 mb-3">
+                  <div className="flex items-center gap-2">
+                    <img
+                      src={mercadoPagoLogo}
+                      alt="Mercado Pago"
+                      className="h-5 w-auto object-contain shrink-0"
+                    />
+                    <span className="text-[12px] font-semibold text-[#12264A] tracking-tight">
+                      Mercado Pago
+                    </span>
+                  </div>
+                  <span className="text-[11px] font-semibold bg-[#0066FF]/10 text-[#0066FF] px-2 py-0.5 rounded-full">
+                    Conectado
+                  </span>
+                </div>
+                <p className="text-[17px] sm:text-[18px] font-semibold text-[#12264A] tracking-tight tabular-nums mb-1">
+                  {ownAccount?.pix_key ? maskPixKey(ownAccount?.pix_key, null) : "Não cadastrada"}
+                </p>
+                <p className="text-[12px] text-[#4A6080] truncate">
+                  Sua chave Pix do Mercado Pago · Acesse sua conta para sacar
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="w-full rounded-2xl p-4 sm:p-5 bg-card text-card-foreground border border-border/40 shadow-xs relative overflow-hidden transition-all">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <PixLogoImage size={20} />
-                    <span className="text-[12px] font-medium text-muted-foreground uppercase tracking-wider">
+                    <span className="text-[12px] font-medium text-foreground uppercase tracking-wider">
                       Chave Pix
                     </span>
-                    <span className="text-[11px] font-medium text-muted-foreground/80 bg-muted/60 dark:bg-muted/40 px-2 py-0.5 rounded-full shrink-0">
+                    <span className="text-[11px] font-medium text-foreground/80 bg-muted/60 dark:bg-muted/40 px-2 py-0.5 rounded-full shrink-0">
                       {barber?.woovi_pix_key_type ? PIX_KEY_LABELS[barber.woovi_pix_key_type as PixKeyType] : "Pix"}
                     </span>
                   </div>
@@ -2544,17 +2415,20 @@ function CarteiraPageInner({
                   <p className="text-[17px] sm:text-[18px] font-semibold text-foreground tracking-tight tabular-nums">
                     {maskPixKey(barber?.woovi_pix_key, barber?.woovi_pix_key_type)}
                   </p>
-                  <p className="text-[12px] text-muted-foreground mt-0.5 truncate">
+                  <p className="text-[12px] text-foreground mt-0.5 truncate">
                     {barber?.woovi_subaccount_name || barbeiroNome}
                   </p>
                 </div>
               </div>
+            )}
 
-              {/* 3. REPASSE (Card no modelo do app) */}
-              <div
-                onClick={() => setAutoConfigOpen(true)}
-                className="w-full rounded-2xl p-4 sm:p-4.5 bg-card text-card-foreground border border-border/40 shadow-xs flex items-center justify-between gap-3.5 hover:bg-muted/20 active:bg-muted/40 transition-colors cursor-pointer select-none"
-              >
+              {!isMercadoPago && (
+                <>
+                  {/* 3. REPASSE (Card no modelo do app) */}
+                  <div
+                    onClick={() => setAutoConfigOpen(true)}
+                    className="w-full rounded-2xl p-4 sm:p-4.5 bg-card text-card-foreground border border-border/40 shadow-xs flex items-center justify-between gap-3.5 hover:bg-muted/20 active:bg-muted/40 transition-colors cursor-pointer select-none"
+                  >
                 <div className="flex items-center gap-3.5 min-w-0">
                   <div className="w-8 h-8 rounded-xl bg-muted/60 flex items-center justify-center shrink-0 text-foreground">
                     <Calendar className="w-4 h-4 stroke-[1.8]" />
@@ -2563,13 +2437,15 @@ function CarteiraPageInner({
                     <p className="text-[14px] font-medium text-foreground leading-tight">
                       Repasse
                     </p>
-                    <p className="text-[12px] text-muted-foreground mt-0.5 truncate">
+                    <p className="text-[12px] text-foreground mt-0.5 truncate">
                       {autoEnabled ? "Semanal · Toda segunda-feira" : "Desativado"}
                     </p>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-muted-foreground/60 shrink-0" />
+                <ChevronRight className="w-4 h-4 text-foreground/60 shrink-0" />
               </div>
+              </>
+              )}
 
               {/* 4. EXTRATO (SOLTO na página, sem quadrado/container externo) */}
               <div className="space-y-2 pt-2">
@@ -2580,7 +2456,7 @@ function CarteiraPageInner({
                   {transactions.length > 0 && (
                     <button
                       onClick={() => setExtratoOpen(true)}
-                      className="text-[13px] font-medium text-muted-foreground hover:text-foreground transition-colors"
+                      className="text-[13px] font-medium text-foreground hover:text-foreground transition-colors"
                     >
                       Ver todas
                     </button>
@@ -2589,11 +2465,11 @@ function CarteiraPageInner({
 
                 {historyLoading && transactions.length === 0 ? (
                   <div className="flex items-center justify-center py-8">
-                    <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+                    <Loader2 className="w-5 h-5 animate-spin text-foreground" />
                   </div>
                 ) : transactions.length === 0 ? (
                   <div className="py-6 text-center">
-                    <p className="text-[13px] text-muted-foreground">
+                    <p className="text-[13px] text-foreground">
                       Nenhuma movimentação no extrato.
                     </p>
                   </div>
@@ -2620,7 +2496,7 @@ function CarteiraPageInner({
                                 )}
                               />
                             ) : (
-                              <ArrowUpRight className="w-4 h-4 text-muted-foreground shrink-0 group-hover:scale-110 transition-transform" />
+                              <ArrowUpRight className="w-4 h-4 text-foreground shrink-0 group-hover:scale-110 transition-transform" />
                             )}
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5">
@@ -2633,7 +2509,7 @@ function CarteiraPageInner({
                                   </span>
                                 )}
                               </div>
-                              <p className="text-[11.5px] text-muted-foreground">
+                              <p className="text-[11.5px] text-foreground">
                                 {formatTransactionDate(t.created_at)}
                                 {isBlocked && " · Em espera"}
                                 {t.status === "Estornado" && " · Estornado"}
@@ -2645,7 +2521,7 @@ function CarteiraPageInner({
                             <p
                               className={`text-[13.5px] font-semibold tabular-nums ${
                                 isBlocked
-                                  ? "text-muted-foreground"
+                                  ? "text-foreground"
                                   : isFee
                                   ? "text-amber-600 dark:text-amber-400"
                                   : isIn
@@ -2658,7 +2534,7 @@ function CarteiraPageInner({
                               {isIn ? "+" : t.status === "Estornado" ? "" : "-"}
                               {fmtBRL(t.value_centavos)}
                             </p>
-                            <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/40 group-hover:text-muted-foreground/80 transition-colors" />
+                            <ChevronRight className="w-3.5 h-3.5 text-foreground/40 group-hover:text-foreground/80 transition-colors" />
                           </div>
                         </div>
                       );
@@ -2687,9 +2563,9 @@ function CarteiraPageInner({
                 onClick={() => !withdrawing && setWithdrawOpen(false)}
                 disabled={withdrawing}
                 className="w-10 h-10 flex items-center justify-center text-foreground hover:bg-muted active:scale-95 transition-all -ml-2 rounded-full"
-                aria-label="Voltar"
+                aria-label="Fechar"
               >
-                <ChevronLeft className="w-6 h-6 stroke-[2.2]" />
+                <X className="w-6 h-6" />
               </button>
             </div>
 
@@ -2709,7 +2585,7 @@ function CarteiraPageInner({
                   <p className="text-[15px] font-semibold text-foreground truncate leading-tight">
                     {barber?.woovi_subaccount_name || barbeiroNome}
                   </p>
-                  <p className="text-[12px] text-muted-foreground font-mono mt-0.5">
+                  <p className="text-[12px] text-foreground font-mono mt-0.5">
                     {maskPixKey(barber?.woovi_pix_key, barber?.woovi_pix_key_type)}
                   </p>
                 </div>
@@ -2721,7 +2597,7 @@ function CarteiraPageInner({
                   setPixKeyTypeDraft(((barber?.woovi_pix_key_type as PixKeyType) ?? "cpf"));
                   setPixKeyOpen(true);
                 }}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-foreground hover:text-foreground hover:bg-muted transition-colors"
                 title="Configurar chave Pix"
               >
                 <X className="w-4 h-4" />
@@ -2735,7 +2611,7 @@ function CarteiraPageInner({
               <p className="text-[52px] sm:text-[62px] font-bold text-foreground tracking-tight leading-none tabular-nums">
                 {formattedWithdrawDisplay}
               </p>
-              <p className="text-[13px] text-muted-foreground font-normal mt-2.5">
+              <p className="text-[13px] text-foreground font-normal mt-2.5">
                 sem taxa
               </p>
             </div>
@@ -2743,7 +2619,7 @@ function CarteiraPageInner({
             {/* Atalho de saldo disponível */}
             <div className="mt-4 flex flex-col items-center gap-1.5">
               <div className="flex items-center gap-2">
-                <span className="text-[12px] text-muted-foreground">
+                <span className="text-[12px] text-foreground">
                   Saldo disponível: {fmtBRL(availableCentavos)}
                 </span>
                 <button
@@ -2752,7 +2628,7 @@ function CarteiraPageInner({
                     const maxStr = (availableCentavos / 100).toFixed(2).replace(".", ",");
                     setWithdrawValue(maxStr);
                   }}
-                  className="text-[12px] font-semibold text-emerald-600 dark:text-emerald-400 hover:opacity-80 underline transition-opacity cursor-pointer"
+                  className="text-[12px] font-semibold text-primary hover:opacity-80 underline transition-opacity cursor-pointer"
                 >
                   Sacar tudo
                 </button>
@@ -2822,7 +2698,7 @@ function CarteiraPageInner({
           className="fixed inset-0 z-[120] flex flex-col bg-background text-foreground overflow-hidden"
           style={{ minHeight: viewportHeight }}
         >
-          {/* Header com ChevronLeft limpo */}
+          {/* Header sem seta de voltar */}
           <div
             className="flex-shrink-0 mx-auto w-full max-w-md px-5"
             style={{ paddingTop: "calc(var(--app-safe-top, env(safe-area-inset-top, 0px)) + 14px)" }}
@@ -2832,9 +2708,9 @@ function CarteiraPageInner({
                 onClick={() => !savingPixKey && setPixKeyOpen(false)}
                 disabled={savingPixKey}
                 className="w-10 h-10 flex items-center justify-center text-foreground hover:opacity-70 active:scale-95 transition-all -ml-2 shrink-0"
-                aria-label="Voltar"
+                aria-label="Fechar"
               >
-                <ChevronLeft className="w-6 h-6" />
+                <X className="w-6 h-6" />
               </button>
               <h2 className="text-[17px] font-bold tracking-tight flex-1 truncate text-foreground">
                 Configurar Chave Pix
@@ -2845,7 +2721,7 @@ function CarteiraPageInner({
           <div className="flex-1 overflow-y-auto overscroll-contain">
             <div className="mx-auto w-full max-w-md px-5 pt-3 pb-8 space-y-5">
               <div className="rounded-2xl p-4 bg-card border border-border/40 shadow-xs">
-                <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-foreground">
                   Chave atual
                 </p>
                 <p className="text-[13.5px] font-mono font-medium mt-1 text-foreground break-all">
@@ -2854,7 +2730,7 @@ function CarteiraPageInner({
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-[12px] font-medium text-muted-foreground">
+                <Label className="text-[12px] font-medium text-foreground">
                   Tipo da chave
                 </Label>
                 <Select
@@ -2865,7 +2741,7 @@ function CarteiraPageInner({
                     setPixKeyDraft("");
                   }}
                 >
-                  <SelectTrigger className="h-11 rounded-xl bg-background border-border/80 text-[14px] focus:border-emerald-500/60 focus:ring-2 focus:ring-emerald-500/20 focus-visible:border-emerald-500/60 focus-visible:ring-2 focus-visible:ring-emerald-500/20 ring-offset-0 outline-none transition-colors">
+                  <SelectTrigger className="h-11 rounded-xl bg-background border-border/80 text-[14px] focus:border-primary/60 focus:ring-2 focus:ring-primary/20 focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-primary/20 ring-offset-0 outline-none transition-colors">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="rounded-xl border border-border/80 bg-card text-card-foreground shadow-2xl p-1">
@@ -2879,7 +2755,7 @@ function CarteiraPageInner({
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-[12px] font-medium text-muted-foreground">
+                <Label className="text-[12px] font-medium text-foreground">
                   Nova chave Pix
                 </Label>
                 <Input
@@ -2897,7 +2773,7 @@ function CarteiraPageInner({
                       ? "chave-aleatoria-uuid"
                       : "Somente números"
                   }
-                  className="h-11 rounded-xl bg-background border-border/80 text-[14px] tabular-nums focus:border-emerald-500/60 focus:ring-2 focus:ring-emerald-500/20 focus-visible:border-emerald-500/60 focus-visible:ring-2 focus-visible:ring-emerald-500/20 outline-none transition-colors"
+                  className="h-11 rounded-xl bg-background border-border/80 text-[14px] tabular-nums focus:border-primary/60 focus:ring-2 focus:ring-primary/20 focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-primary/20 outline-none transition-colors"
                 />
               </div>
             </div>
@@ -2956,7 +2832,7 @@ function CarteiraPageInner({
           className="fixed inset-0 z-[120] flex flex-col bg-background text-foreground overflow-hidden"
           style={{ minHeight: viewportHeight }}
         >
-          {/* Header com ChevronLeft limpo */}
+          {/* Header sem seta de voltar */}
           <div
             className="flex-shrink-0 mx-auto w-full max-w-md px-5"
             style={{ paddingTop: "calc(var(--app-safe-top, env(safe-area-inset-top, 0px)) + 14px)" }}
@@ -2965,9 +2841,9 @@ function CarteiraPageInner({
               <button
                 onClick={() => setAutoConfigOpen(false)}
                 className="w-10 h-10 flex items-center justify-center text-foreground hover:opacity-70 active:scale-95 transition-all -ml-2 shrink-0"
-                aria-label="Voltar"
+                aria-label="Fechar"
               >
-                <ChevronLeft className="w-6 h-6" />
+                <X className="w-6 h-6" />
               </button>
               <h2 className="text-[17px] font-bold tracking-tight flex-1 truncate text-foreground">
                 Repasse
@@ -2982,7 +2858,7 @@ function CarteiraPageInner({
                   <p className="text-[14px] font-medium text-foreground">
                     Repasse semanal automático
                   </p>
-                  <p className="text-[12px] text-muted-foreground mt-0.5">
+                  <p className="text-[12px] text-foreground mt-0.5">
                     O saldo liberado é transferido toda semana para sua chave Pix.
                   </p>
                 </div>
@@ -2993,7 +2869,7 @@ function CarteiraPageInner({
                 />
               </div>
 
-              <p className="text-[12px] leading-relaxed text-muted-foreground px-1">
+              <p className="text-[12px] leading-relaxed text-foreground px-1">
                 Você pode desativar quando quiser. Valores de agendamentos pendentes continuam em espera até a finalização do corte.
               </p>
             </div>
@@ -3015,14 +2891,14 @@ function CarteiraPageInner({
                 }
               }}
               disabled={savingPinSession}
-              className="absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+              className="absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center text-foreground hover:text-foreground hover:bg-muted transition-colors"
               aria-label="Fechar"
             >
               <X className="w-4 h-4" />
             </button>
 
             {/* Ícone de Cadeado */}
-            <div className="w-13 h-13 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-3 border border-emerald-500/20 shadow-xs">
+            <div className="w-13 h-13 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mb-3 border border-primary/20 shadow-xs">
               {savingPinSession ? (
                 <Loader2 className="w-6 h-6 animate-spin" />
               ) : (
@@ -3039,7 +2915,7 @@ function CarteiraPageInner({
                 : "Digite seu PIN de segurança"}
             </h3>
 
-            <p className="text-[12.5px] text-muted-foreground mt-1 max-w-[260px] leading-snug">
+            <p className="text-[12.5px] text-foreground mt-1 max-w-[260px] leading-snug">
               {pinMode === "create"
                 ? pinCreateStep === "confirm"
                   ? "Digite novamente os 4 dígitos para confirmar"
@@ -3101,7 +2977,7 @@ function CarteiraPageInner({
                   }
                 }}
                 disabled={savingPinSession}
-                className="h-13 w-13 rounded-full flex items-center justify-center text-[12px] font-medium text-muted-foreground hover:text-foreground active:scale-95 transition-colors duration-75 mx-auto touch-manipulation select-none"
+                className="h-13 w-13 rounded-full flex items-center justify-center text-[12px] font-medium text-foreground hover:text-foreground active:scale-95 transition-colors duration-75 mx-auto touch-manipulation select-none"
               >
                 Cancelar
               </button>
@@ -3143,9 +3019,9 @@ function CarteiraPageInner({
             <button
               onClick={() => setExtratoOpen(false)}
               className="w-10 h-10 flex items-center justify-center text-foreground hover:opacity-70 active:scale-95 transition-all -ml-2 shrink-0"
-              aria-label="Voltar"
+              aria-label="Fechar"
             >
-              <ChevronLeft className="w-6 h-6" />
+              <X className="w-6 h-6" />
             </button>
             <h2 className="text-[17px] font-bold tracking-tight text-foreground flex-1">
               Extrato
@@ -3168,7 +3044,7 @@ function CarteiraPageInner({
                   className={`px-3.5 py-1 rounded-full text-[13px] font-medium whitespace-nowrap transition-all ${
                     active
                       ? "bg-foreground text-background shadow-xs"
-                      : "bg-card border border-border/80 text-muted-foreground hover:text-foreground"
+                      : "bg-card border border-border/80 text-foreground hover:text-foreground"
                   }`}
                 >
                   {f.label}
@@ -3181,7 +3057,7 @@ function CarteiraPageInner({
           <div className="flex-1 overflow-y-auto px-5 divide-y divide-border/40 pb-20">
             {historyLoading ? (
               <div className="flex items-center justify-center py-20">
-                <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+                <Loader2 className="w-5 h-5 animate-spin text-foreground" />
               </div>
             ) : (() => {
               const list = transactions.filter((t) => {
@@ -3193,7 +3069,7 @@ function CarteiraPageInner({
               });
               if (list.length === 0) {
                 return (
-                  <div className="text-center py-20 text-muted-foreground">
+                  <div className="text-center py-20 text-foreground">
                     <p className="text-[13px]">Nenhuma movimentação encontrada.</p>
                   </div>
                 );
@@ -3221,7 +3097,7 @@ function CarteiraPageInner({
                               )}
                             />
                           ) : (
-                            <ArrowUpRight className="w-4 h-4 text-muted-foreground shrink-0 group-hover:scale-110 transition-transform" />
+                            <ArrowUpRight className="w-4 h-4 text-foreground shrink-0 group-hover:scale-110 transition-transform" />
                           )}
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
@@ -3234,7 +3110,7 @@ function CarteiraPageInner({
                                 </span>
                               )}
                             </div>
-                            <p className="text-[11.5px] text-muted-foreground">
+                            <p className="text-[11.5px] text-foreground">
                               {formatTransactionDate(t.created_at)}
                               {isBlocked && " · Em espera"}
                               {t.status === "Estornado" && " · Estornado"}
@@ -3246,7 +3122,7 @@ function CarteiraPageInner({
                           <p
                             className={`text-[13.5px] font-semibold tabular-nums ${
                               isBlocked
-                                ? "text-muted-foreground"
+                                ? "text-foreground"
                                 : isFee
                                 ? "text-amber-600 dark:text-amber-400"
                                 : isIn
@@ -3259,7 +3135,7 @@ function CarteiraPageInner({
                             {isIn ? "+" : t.status === "Estornado" ? "" : "-"}
                             {fmtBRL(t.value_centavos)}
                           </p>
-                          <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/40 group-hover:text-muted-foreground/80 transition-colors" />
+                          <ChevronRight className="w-3.5 h-3.5 text-foreground/40 group-hover:text-foreground/80 transition-colors" />
                         </div>
                       </div>
                     );
@@ -3302,7 +3178,7 @@ function CarteiraPageInner({
                   className="h-8 sm:h-9 w-auto object-contain block dark:invert select-none"
                   draggable={false}
                 />
-                <span className="absolute -bottom-0.5 -right-1 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-xs ring-2 ring-background">
+                <span className="absolute -bottom-0.5 -right-1 w-4 h-4 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-xs ring-2 ring-background">
                   <Check className="w-2.5 h-2.5 stroke-[3.5]" />
                 </span>
               </div>
@@ -3317,7 +3193,7 @@ function CarteiraPageInner({
                 setWithdrawOpen(false);
                 setWithdrawValue("");
               }}
-              className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
               aria-label="Fechar comprovante"
             >
               <X className="w-5 h-5 stroke-[2]" />
@@ -3332,7 +3208,7 @@ function CarteiraPageInner({
                 ? "Comprovante de recebimento Pix"
                 : "Comprovante de transferência"}
             </h1>
-            <p className="text-[13px] text-muted-foreground mt-2 font-medium tracking-wide">
+            <p className="text-[13px] text-foreground mt-2 font-medium tracking-wide">
               {formatNubankReceiptDate(completedWithdrawal.createdAt)}
             </p>
 
@@ -3349,8 +3225,8 @@ function CarteiraPageInner({
               {completedWithdrawal.type === "deposit" && (
                 <>
                   <div className="flex items-center justify-between text-[13.5px]">
-                    <span className="text-muted-foreground">Valor bruto do corte</span>
-                    <span className="text-muted-foreground tabular-nums">
+                    <span className="text-foreground">Valor bruto do corte</span>
+                    <span className="text-foreground tabular-nums">
                       {fmtBRL(
                         completedWithdrawal.grossCentavos ??
                           completedWithdrawal.valueCentavos + (completedWithdrawal.feeCentavos ?? 40)
@@ -3358,7 +3234,7 @@ function CarteiraPageInner({
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-[13.5px]">
-                    <span className="text-muted-foreground">Tarifa bancária Pix (Woovi)</span>
+                    <span className="text-foreground">Tarifa bancária Pix (Woovi)</span>
                     <span className="text-rose-500 font-medium tabular-nums">
                       -{fmtBRL(completedWithdrawal.feeCentavos ?? 40)}
                     </span>
@@ -3367,12 +3243,12 @@ function CarteiraPageInner({
               )}
               <div className="flex items-center justify-between">
                 <span className="text-[14.5px] text-foreground font-medium">Tipo de transferência</span>
-                <span className="text-[14.5px] text-muted-foreground font-normal">Pix</span>
+                <span className="text-[14.5px] text-foreground font-normal">Pix</span>
               </div>
               {completedWithdrawal.description && (
                 <div className="flex items-start justify-between gap-4">
                   <span className="text-[14.5px] text-foreground font-medium shrink-0">Descrição</span>
-                  <span className="text-[13.5px] text-muted-foreground text-right font-normal max-w-[210px]">
+                  <span className="text-[13.5px] text-foreground text-right font-normal max-w-[210px]">
                     {completedWithdrawal.description}
                   </span>
                 </div>
@@ -3384,11 +3260,11 @@ function CarteiraPageInner({
 
             {/* Seção Destino */}
             <div>
-              <h2 className="text-[13px] font-medium text-muted-foreground mb-4">Destino</h2>
+              <h2 className="text-[13px] font-medium text-foreground mb-4">Destino</h2>
               <div className="space-y-4">
                 <div className="flex items-start justify-between gap-4">
                   <span className="text-[14.5px] text-foreground font-medium shrink-0">Nome</span>
-                  <span className="text-[13.5px] text-muted-foreground text-right uppercase font-normal leading-snug max-w-[210px]">
+                  <span className="text-[13.5px] text-foreground text-right uppercase font-normal leading-snug max-w-[210px]">
                     {completedWithdrawal.recipientName}
                   </span>
                 </div>
@@ -3399,7 +3275,7 @@ function CarteiraPageInner({
                       <span className="text-[14.5px] text-foreground font-medium">
                         {pixInfo.label}
                       </span>
-                      <span className="text-[13.5px] text-muted-foreground text-right font-mono">
+                      <span className="text-[13.5px] text-foreground text-right font-mono">
                         {pixInfo.value}
                       </span>
                     </div>
@@ -3407,7 +3283,7 @@ function CarteiraPageInner({
                 })()}
                 <div className="flex items-start justify-between gap-4">
                   <span className="text-[14.5px] text-foreground font-medium shrink-0">Instituição</span>
-                  <span className="text-[13.5px] text-muted-foreground text-right uppercase font-normal leading-snug max-w-[210px]">
+                  <span className="text-[13.5px] text-foreground text-right uppercase font-normal leading-snug max-w-[210px]">
                     {formatBankInstitution(completedWithdrawal.bankName, completedWithdrawal.endToEndId)}
                   </span>
                 </div>
@@ -3419,11 +3295,11 @@ function CarteiraPageInner({
 
             {/* Seção Origem */}
             <div>
-              <h2 className="text-[13px] font-medium text-muted-foreground mb-4">Origem</h2>
+              <h2 className="text-[13px] font-medium text-foreground mb-4">Origem</h2>
               <div className="space-y-4">
                 <div className="flex items-start justify-between gap-4">
                   <span className="text-[14.5px] text-foreground font-medium shrink-0">Nome</span>
-                  <span className="text-[13.5px] text-muted-foreground text-right font-normal leading-snug max-w-[210px]">
+                  <span className="text-[13.5px] text-foreground text-right font-normal leading-snug max-w-[210px]">
                     {completedWithdrawal.type === "deposit"
                       ? (completedWithdrawal.originName || "Cliente Pix")
                       : (completedWithdrawal.originName || "Barbearia DUB")}
@@ -3431,7 +3307,7 @@ function CarteiraPageInner({
                 </div>
                 <div className="flex items-start justify-between gap-4">
                   <span className="text-[14.5px] text-foreground font-medium shrink-0">Instituição</span>
-                  <span className="text-[13.5px] text-muted-foreground text-right font-normal leading-snug">
+                  <span className="text-[13.5px] text-foreground text-right font-normal leading-snug">
                     {completedWithdrawal.type === "deposit"
                       ? formatBankInstitution(completedWithdrawal.originBank, completedWithdrawal.endToEndId)
                       : "Woovi IP S.A."}
@@ -3441,7 +3317,7 @@ function CarteiraPageInner({
                   <span className="text-[14.5px] text-foreground font-medium">
                     {completedWithdrawal.type === "deposit" ? "CPF / CNPJ" : "CNPJ"}
                   </span>
-                  <span className="text-[13.5px] text-muted-foreground text-right font-mono">
+                  <span className="text-[13.5px] text-foreground text-right font-mono">
                     {completedWithdrawal.type === "deposit"
                       ? (completedWithdrawal.originTaxId || "•••.492.810-••")
                       : "43.376.103/0001-09"}
@@ -3456,7 +3332,7 @@ function CarteiraPageInner({
                 <p className="text-[13px] font-semibold text-foreground leading-snug">
                   Woovi Instituição de Pagamento S.A.
                 </p>
-                <p className="text-[12.5px] font-medium text-muted-foreground mt-0.5">
+                <p className="text-[12.5px] font-medium text-foreground mt-0.5">
                   CNPJ 43.376.103/0001-09 · Parceiro Oficial DUB
                 </p>
               </div>
@@ -3470,7 +3346,7 @@ function CarteiraPageInner({
                 </p>
               </div>
 
-              <p className="text-[12px] text-muted-foreground leading-snug">
+              <p className="text-[12px] text-foreground leading-snug">
                 Estamos aqui para ajudar se você tiver alguma dúvida sobre esta transferência.
               </p>
 
