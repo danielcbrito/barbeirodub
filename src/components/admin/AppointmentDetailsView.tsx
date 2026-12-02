@@ -508,11 +508,19 @@ export function AppointmentDetailsView({
           const debtInfo = extractDebtFromAppointment(appointment);
           if (debtInfo.hasDebt && appointment.user_id) {
             try {
-              await dispenseCancellationDebt({
+              const released = await dispenseCancellationDebt({
                 clienteId: appointment.user_id,
                 barbeiroId: resolvedBarbeiroId || undefined,
                 tenantId: resolvedTenantId,
               });
+              if (!released) {
+                toast.error(
+                  "Não foi possível quitar a taxa pendente. O cliente pode continuar bloqueado."
+                );
+                console.warn(
+                  "Não foi possível quitar a taxa pendente no atendimento; o débito pode continuar ativo."
+                );
+              }
             } catch (err) {
               console.warn("Erro ao quitar taxa pendente no atendimento:", err);
             }

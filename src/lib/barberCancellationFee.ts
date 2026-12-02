@@ -334,6 +334,8 @@ export async function dispenseCancellationDebt({
 }): Promise<boolean> {
   if (!clienteId) return false;
 
+  let released = false;
+
   // 1. Tentar chamar a RPC dedicada no banco
   try {
     const { data, error } = await (supabase as any).rpc("dispensar_debito_cliente", {
@@ -350,11 +352,13 @@ export async function dispenseCancellationDebt({
   // 2. Fallback direto em informacoes_empresa
   try {
     const chave = `debito_cancelamento_${clienteId}`;
-    const { data: existing } = await supabase
+    const { data: existing, error: selectError } = await supabase
       .from("informacoes_empresa")
       .select("id, valor")
       .eq("chave", chave)
       .maybeSingle();
+
+    if (selectError) throw selectError;
 
     if (existing?.id) {
       let parsed: any = {};
@@ -375,7 +379,7 @@ export async function dispenseCancellationDebt({
         }));
       }
 
-      await supabase
+      const { error: updateError } = await supabase
         .from("informacoes_empresa")
         .update({
           valor: JSON.stringify(parsed),
@@ -383,24 +387,35 @@ export async function dispenseCancellationDebt({
           atualizado_em: new Date().toISOString(),
         } as any)
         .eq("id", existing.id);
+
+      if (updateError) throw updateError;
+      released = true;
     }
   } catch (err) {
-    console.error("[dispenseCancellationDebt] Erro ao atualizar informacoes_empresa:", err);
+    console.error("[dispenseCancellationDebt] Erro ao atualizar informacoes_empresa");
     return false;
   }
 
   // 3. Fallback: atualizar tabela cliente_debitos_cancelamento se existir
   try {
-    await (supabase as any)
+    let query = (supabase as any)
       .from("cliente_debitos_cancelamento")
       .update({
         status: "dispensado",
         dispensado_em: new Date().toISOString(),
       })
       .eq("cliente_id", clienteId);
+
+    if (debitoId && debitoId !== clienteId) {
+      query = query.eq("id", debitoId);
+    }
+
+    const { error: updateError } = await query;
+
+    if (!updateError) released = true;
   } catch {}
 
-  return true;
+  return released;
 }
 
 /**
@@ -551,7 +566,7 @@ export function formatItemReason(item?: any): string {
   if (motivoRaw === "falta" || motivoRaw.toLowerCase().includes("falta") || motivoRaw.includes("no_show")) {
     return `Falta${dataStr} - ${valorFmt}`;
   }
-  if (motivoRaw === "cancelamento_tardio" || motivoRaw.toLowerCase().includes("cancel")) {
+  if (motivoRaw === "cancelamento_tardio" || /^cancelamento/i.test(motivoRaw)) {
     return `Cancelamento com menos de 2h${dataStr} - ${valorFmt}`;
   }
 

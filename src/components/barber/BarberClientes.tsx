@@ -308,17 +308,22 @@ function ClientCancellationDebtScreen({
     if (!debt) return;
     setReleasing(true);
     try {
-      await dispenseCancellationDebt({
+      const ok = await dispenseCancellationDebt({
         debitoId: debt.id,
         clienteId: client.id,
         barbeiroId,
         tenantId,
       });
-      toast.success(`${client.nome} foi liberado(a)! Aplicativo desbloqueado.`);
-      queryClient.invalidateQueries({ queryKey: ["client-pending-debt-screen", client.id] });
-      queryClient.invalidateQueries({ queryKey: ["client-pending-debt", client.id] });
-      queryClient.invalidateQueries({ queryKey: ["barber-pending-debts-list"] });
-      setConfirmReleaseOpen(false);
+
+      if (ok) {
+        toast.success(`${client.nome} foi liberado(a)! Aplicativo desbloqueado.`);
+        queryClient.invalidateQueries({ queryKey: ["client-pending-debt-screen", client.id] });
+        queryClient.invalidateQueries({ queryKey: ["client-pending-debt", client.id] });
+        queryClient.invalidateQueries({ queryKey: ["barber-pending-debts-list"] });
+        setConfirmReleaseOpen(false);
+      } else {
+        toast.error("Não foi possível liberar o cliente. Tente novamente.");
+      }
     } catch (err: any) {
       toast.error(err?.message || "Erro ao liberar cliente");
     } finally {
