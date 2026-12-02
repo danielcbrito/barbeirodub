@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
 import {
-  Wallet, CheckCircle2, Loader2, ChevronRight, QrCode,
+  Wallet, CheckCircle2, Loader2, QrCode,
   CreditCard, TrendingUp, X,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -90,11 +90,10 @@ export function CreateBankBanner({ barbeiroId, basePath = "/barbeiro", variant =
             <p className="text-[13px] font-bold text-foreground leading-tight">
               Ative pagamentos via PIX
             </p>
-            <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">
+            <p className="text-[11px] text-foreground mt-1 leading-relaxed">
               Complete seus dados para começar a receber
             </p>
           </div>
-          <ChevronRight className="w-4.5 h-4.5 text-primary/50 shrink-0 transition-transform group-hover:translate-x-0.5" />
         </div>
       </motion.button>
     );
@@ -140,7 +139,7 @@ export function CreateBankBanner({ barbeiroId, basePath = "/barbeiro", variant =
         className="absolute top-3 right-3 w-6 h-6 rounded-full bg-foreground/[0.05] hover:bg-foreground/[0.1] flex items-center justify-center transition-colors z-10"
         aria-label="Fechar"
       >
-        <X className="w-3 h-3 text-muted-foreground/50" />
+        <X className="w-3 h-3 text-foreground/50" />
       </button>
 
       <div className="relative px-4 py-5">
@@ -180,7 +179,6 @@ export function CreateBankBanner({ barbeiroId, basePath = "/barbeiro", variant =
           <span className="text-[13px] font-bold text-primary">
             Configurar Carteira
           </span>
-          <ChevronRight className="w-4.5 h-4.5 text-primary/60 transition-transform group-hover:translate-x-0.5" />
         </div>
       </div>
     </motion.button>

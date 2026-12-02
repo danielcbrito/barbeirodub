@@ -298,7 +298,7 @@ export function useSlotAvailability(
       let tenantId: string | null = null;
       let unidadeId: string | null = null;
 
-      // 1. Tentar config do barbeiro
+      // Resolver tenant_id e unidade_id do barbeiro (necessário para todos os níveis abaixo)
       if (barbeiroId) {
         const { data: barbRow } = await supabase
           .from('barbeiros')
@@ -309,7 +309,10 @@ export function useSlotAvailability(
           tenantId = (barbRow as any).tenant_id || null;
           unidadeId = (barbRow as any).unidade_id || null;
         }
+      }
 
+      // 1. Exceção de horário do barbeiro para esta data
+      if (barbeiroId) {
         const { data: barberExcecao } = await supabase
           .from('horarios_excepcionais_barbeiro')
           .select('aberto, hora_abertura, hora_fechamento, hora_almoco_inicio, hora_almoco_fim')
@@ -326,30 +329,10 @@ export function useSlotAvailability(
             hora_almoco_fim: barberExcecao.hora_almoco_fim,
             delay_entre_servicos: 10
           };
-        } else {
-          const { data: barberConfig } = await supabase
-            .from('configuracoes_horario_barbeiro')
-            .select('aberto, hora_abertura, hora_fechamento, hora_almoco_inicio, hora_almoco_fim, delay_entre_servicos, slot_interval_minutes')
-            .eq('barbeiro_id', barbeiroId)
-            .eq('dia_semana', dayOfWeek)
-            .maybeSingle();
-
-          if (barberConfig) {
-            config = {
-              aberto: barberConfig.aberto ?? false,
-              hora_abertura: barberConfig.hora_abertura || '09:00',
-              hora_fechamento: barberConfig.hora_fechamento || '20:00',
-              hora_almoco_inicio: barberConfig.hora_almoco_inicio,
-              hora_almoco_fim: barberConfig.hora_almoco_fim,
-              delay_entre_servicos: barberConfig.delay_entre_servicos || DEFAULT_DELAY_MINUTES
-            };
-            const dv = (barberConfig as { slot_interval_minutes?: number | null }).slot_interval_minutes;
-            if (typeof dv === 'number' && dv >= 1 && dv <= 120) daySlotOverride = dv;
-          }
         }
       }
 
-      // 2. Tentar config da barbearia / unidade (se o barbeiro não tem config específica)
+      // 2. Exceção de horário por unidade OU global do mesmo tenant (ANTES da config semanal)
       if (!config && tenantId) {
         let excecaoData: any = null;
         if (unidadeId) {
@@ -385,7 +368,30 @@ export function useSlotAvailability(
         }
       }
 
-      // 3. Tentar horário regular da barbearia (configuracoes_horario_unidade)
+      // 3. Configuração do barbeiro para este dia da semana
+      if (!config && barbeiroId) {
+        const { data: barberConfig } = await supabase
+          .from('configuracoes_horario_barbeiro')
+          .select('aberto, hora_abertura, hora_fechamento, hora_almoco_inicio, hora_almoco_fim, delay_entre_servicos, slot_interval_minutes')
+          .eq('barbeiro_id', barbeiroId)
+          .eq('dia_semana', dayOfWeek)
+          .maybeSingle();
+
+        if (barberConfig) {
+          config = {
+            aberto: barberConfig.aberto ?? false,
+            hora_abertura: barberConfig.hora_abertura || '09:00',
+            hora_fechamento: barberConfig.hora_fechamento || '20:00',
+            hora_almoco_inicio: barberConfig.hora_almoco_inicio,
+            hora_almoco_fim: barberConfig.hora_almoco_fim,
+            delay_entre_servicos: barberConfig.delay_entre_servicos || DEFAULT_DELAY_MINUTES
+          };
+          const dv = (barberConfig as { slot_interval_minutes?: number | null }).slot_interval_minutes;
+          if (typeof dv === 'number' && dv >= 1 && dv <= 120) daySlotOverride = dv;
+        }
+      }
+
+      // 4. Configuração da BARBEARIA (unidade)
       if (!config && tenantId) {
         let unitData: any = null;
         if (unidadeId) {
@@ -422,7 +428,7 @@ export function useSlotAvailability(
         }
       }
 
-      // 4. Fallback para config global
+      // 5. Fallback para config global
       if (!config) {
         const { data: configData } = await supabase
           .from('configuracoes_horario')

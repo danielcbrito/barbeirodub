@@ -2,6 +2,10 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createWooviCharge } from '../_shared/woovi-charge.ts';
 import { assertWooviMethod } from '../_shared/woovi-payment-policy.ts';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.38.0";
+import {
+  resolveBusinessHours,
+  timeToMinutes,
+} from "../_shared/business-hours.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -53,7 +57,9 @@ function timeToMinutes(time: string): number {
 /**
  * Verifica disponibilidade do horário de forma atômica
  * CRÍTICO: Evita race conditions e agendamentos duplicados
- * ATUALIZADO: Usa configurações do banco de dados em vez de valores hardcoded
+ * Usa resolveBusinessHours do _shared/business-hours.ts para garantir
+ * a mesma hierarquia de prioridade de check-availability e validate-appointment:
+ * 1. Exceção do barbeiro → 2. Exceção global/unidade → 3. Config do barbeiro → 4. Config da unidade → 5. Config global
  */
 async function checkTimeSlotAvailability(
   supabase: any,
@@ -63,9 +69,9 @@ async function checkTimeSlotAvailability(
   excludeAppointmentId?: string,
   barbeiroId?: string | null
 ): Promise<{ available: boolean; message: string }> {
-  
+
   console.log('[checkTimeSlotAvailability] Verificando:', { data, hora, duracao, excludeAppointmentId, barbeiroId });
-  
+
   // Parse time
   const [startHour, startMinute] = hora.split(':').map(Number);
   const startTimeInMinutes = startHour * 60 + startMinute;
@@ -75,113 +81,21 @@ async function checkTimeSlotAvailability(
   const appointmentDate = new Date(data + 'T12:00:00');
   const dayOfWeek = appointmentDate.getDay();
 
-  // ============================================
-  // BUSCAR CONFIGURAÇÕES DE HORÁRIO DO BANCO
-  // Prioridade: barbeiro > global
-  // ============================================
-  let config: any = null;
-
+  // Resolver unidade do barbeiro (para exceções por unidade)
+  let unidadeId: string | undefined;
   if (barbeiroId) {
-    // 1. Exceção do barbeiro
-    const { data: barberExcecao } = await supabase
-      .from('horarios_excepcionais_barbeiro')
-      .select('*')
-      .eq('barbeiro_id', barbeiroId)
-      .eq('data', data)
+    const { data: barberRow } = await supabase
+      .from("barbeiros")
+      .select("unidade_id")
+      .eq("id", barbeiroId)
       .maybeSingle();
-
-    if (barberExcecao) {
-      config = {
-        aberto: barberExcecao.aberto ?? false,
-        hora_abertura: barberExcecao.hora_abertura || '09:00',
-        hora_fechamento: barberExcecao.hora_fechamento || '20:00',
-        hora_almoco_inicio: barberExcecao.hora_almoco_inicio,
-        hora_almoco_fim: barberExcecao.hora_almoco_fim,
-        delay_entre_servicos: 10
-      };
-    } else {
-      // 2. Config do barbeiro para o dia da semana
-      const { data: barberConfig } = await supabase
-        .from('configuracoes_horario_barbeiro')
-        .select('*')
-        .eq('barbeiro_id', barbeiroId)
-        .eq('dia_semana', dayOfWeek)
-        .maybeSingle();
-
-      if (barberConfig) {
-        config = {
-          aberto: barberConfig.aberto ?? false,
-          hora_abertura: barberConfig.hora_abertura || '09:00',
-          hora_fechamento: barberConfig.hora_fechamento || '20:00',
-          hora_almoco_inicio: barberConfig.hora_almoco_inicio,
-          hora_almoco_fim: barberConfig.hora_almoco_fim,
-          delay_entre_servicos: barberConfig.delay_entre_servicos || 10
-        };
-      }
-    }
+    unidadeId = barberRow?.unidade_id ?? undefined;
   }
 
-  if (!config) {
-    // 3. Exceção do tenant do barbeiro (evita vazamento entre barbearias)
-    let tenantId: string | null = null;
-    if (barbeiroId) {
-      const { data: barbRow } = await supabase
-        .from('barbeiros')
-        .select('tenant_id')
-        .eq('id', barbeiroId)
-        .maybeSingle();
-      tenantId = (barbRow as { tenant_id?: string } | null)?.tenant_id ?? null;
-    }
+  // Resolver config com helper compartilhado (mesma lógica de check-availability e validate-appointment)
+  const config = await resolveBusinessHours(supabase, data, dayOfWeek, barbeiroId, "[checkTimeSlotAvailability]", unidadeId);
 
-    const excecaoGlobal = tenantId
-      ? (await supabase
-          .from('horarios_excepcionais')
-          .select('*')
-          .eq('data', data)
-          .eq('tenant_id', tenantId)
-          .maybeSingle()).data
-      : null;
-
-    if (excecaoGlobal) {
-      config = {
-        aberto: excecaoGlobal.aberto ?? false,
-        hora_abertura: excecaoGlobal.hora_abertura || '09:00',
-        hora_fechamento: excecaoGlobal.hora_fechamento || '20:00',
-        hora_almoco_inicio: excecaoGlobal.hora_almoco_inicio,
-        hora_almoco_fim: excecaoGlobal.hora_almoco_fim,
-        delay_entre_servicos: 10
-      };
-    } else {
-      // 4. Config global do dia da semana
-      const { data: configData, error: configError } = await supabase
-        .from('configuracoes_horario')
-        .select('*')
-        .eq('dia_semana', dayOfWeek)
-        .maybeSingle();
-
-      if (configError) {
-        console.error('[checkTimeSlotAvailability] Erro ao buscar config:', configError.message);
-      }
-
-      config = configData ? {
-        aberto: configData.aberto,
-        hora_abertura: configData.hora_abertura,
-        hora_fechamento: configData.hora_fechamento,
-        hora_almoco_inicio: configData.hora_almoco_inicio,
-        hora_almoco_fim: configData.hora_almoco_fim,
-        delay_entre_servicos: configData.delay_entre_servicos || 10
-      } : {
-        aberto: dayOfWeek !== 0,
-        hora_abertura: '09:00',
-        hora_fechamento: '21:00',
-        hora_almoco_inicio: '13:00',
-        hora_almoco_fim: '14:00',
-        delay_entre_servicos: 10
-      };
-    }
-  }
-
-  console.log(`[checkTimeSlotAvailability] Config dia ${dayOfWeek} (barbeiro: ${barbeiroId || 'global'}): ${config.hora_abertura}-${config.hora_fechamento}`);
+  console.log(`[checkTimeSlotAvailability] Config dia ${dayOfWeek}: ${config.hora_abertura}-${config.hora_fechamento} aberto=${config.aberto}`);
 
   // Check if day is closed
   if (!config.aberto) {
@@ -214,7 +128,7 @@ async function checkTimeSlotAvailability(
   // VERIFICAÇÃO CRÍTICA: Conflitos
   // ============================================
   const DELAY_MINUTES = config.delay_entre_servicos;
-  
+
   // Check existing appointments - FILTRAR POR BARBEIRO para isolamento correto
   let query = supabase
     .from('agendamentos')
@@ -248,14 +162,14 @@ async function checkTimeSlotAvailability(
     const hasConflict = startTimeInMinutes < aptEndWithDelay && endTimeInMinutes > aptStart;
 
     if (hasConflict) {
-      console.log('[checkTimeSlotAvailability] CONFLITO:', { 
-        requestedTime: hora, 
+      console.log('[checkTimeSlotAvailability] CONFLITO:', {
+        requestedTime: hora,
         conflictingTime: apt.hora,
         aptId: apt.id
       });
-      return { 
-        available: false, 
-        message: 'Horário indisponível. Já existe um agendamento nesse período.' 
+      return {
+        available: false,
+        message: 'Horário indisponível. Já existe um agendamento nesse período.'
       };
     }
   }
@@ -284,9 +198,9 @@ async function checkTimeSlotAvailability(
 
     if (hasConflict) {
       console.log('[checkTimeSlotAvailability] CONFLITO com pending:', pending.id);
-      return { 
-        available: false, 
-        message: 'Horário temporariamente reservado. Tente novamente em alguns minutos.' 
+      return {
+        available: false,
+        message: 'Horário temporariamente reservado. Tente novamente em alguns minutos.'
       };
     }
   }

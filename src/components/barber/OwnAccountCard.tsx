@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { ArrowRight, Check, ChevronLeft, Star } from "lucide-react";
+import { Check, Star } from "lucide-react";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { invokeAuthenticatedFunction } from "@/lib/invokeAuthenticatedFunction";
@@ -107,7 +107,7 @@ export function OwnAccountGate({ barbeiroId, onBack, children }: { barbeiroId: s
       <div className="min-h-[var(--app-height,100dvh)] bg-background text-foreground px-5 pt-16">
         <div className="mx-auto w-full max-w-md">
           <h1 className="text-2xl font-semibold">Cadastro indisponível</h1>
-          <p className="text-sm text-muted-foreground mt-2">Não foi possível carregar os dados do barbeiro. Tente novamente.</p>
+          <p className="text-sm text-foreground mt-2">Não foi possível carregar os dados do barbeiro. Tente novamente.</p>
           <Button className="w-full h-[54px] rounded-full mt-6" onClick={() => window.location.reload()}>Tentar novamente</Button>
           {onBack && <Button variant="ghost" className="w-full h-[54px] rounded-full mt-2" onClick={onBack}>Voltar</Button>}
         </div>
@@ -169,15 +169,6 @@ export function OwnAccountGate({ barbeiroId, onBack, children }: { barbeiroId: s
       style={{ paddingTop: "max(env(safe-area-inset-top, 0px), 16px)" }}
     >
       <div className="mx-auto w-full max-w-md px-4 sm:px-5 pb-32">
-        {onBack && (
-          <button
-            onClick={onBack}
-            aria-label="Voltar"
-            className="w-9 h-9 -ml-2 mb-1 rounded-full flex items-center justify-center hover:bg-secondary/70 active:scale-95 transition-all"
-          >
-            <ChevronLeft className="w-6 h-6" />
-          </button>
-        )}
 
         {editable && choice === "woovi" ? (
           <div className="flex items-center gap-2.5 mt-2">
@@ -189,7 +180,7 @@ export function OwnAccountGate({ barbeiroId, onBack, children }: { barbeiroId: s
             />
             <div className="flex items-baseline gap-1 select-none">
               <span className="text-xl font-extrabold text-foreground tracking-tight">DUB</span>
-              <span className="text-lg font-medium text-muted-foreground tracking-normal">Agenda</span>
+              <span className="text-lg font-medium text-foreground tracking-normal">Agenda</span>
             </div>
           </div>
         ) : !editable ? (
@@ -213,144 +204,98 @@ export function OwnAccountGate({ barbeiroId, onBack, children }: { barbeiroId: s
             )}
             <h1 className="text-xl font-bold tracking-tight">Conta em análise</h1>
           </div>
-        ) : (
-          <h1 className="text-[21px] sm:text-[23px] font-bold tracking-tight text-foreground mt-2">
-            Como você quer{" "}
-            <span className="text-[#0066FF] dark:text-[#3B82F6]">receber?</span>
-          </h1>
-        )}
+        ) : null}
 
-        <p className="text-[13px] text-muted-foreground mt-1 leading-relaxed">
-          {editable ? (choice === "woovi" ? "Preencha seus dados aqui. Depois o banco envia um e-mail para você terminar o cadastro."
-            : "O dinheiro dos seus clientes cai direto na sua conta, no seu nome. Escolha a melhor opção para você.")
-            : acc.status_message || "Assim que a validação terminar, suas finanças são liberadas aqui."}
-        </p>
+
         {acc.status === "rejected" && <p className="text-sm text-destructive mt-1.5">Os dados foram recusados. Confira e envie novamente.</p>}
 
-        {editable && choice !== "woovi" ? (
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-            className="mt-5 space-y-3.5"
-          >
-            {/* Cartão 1: Mercado Pago (Recomendado, brilho premium sutil e sem repetição) */}
-            <div className="relative rounded-2xl border border-[#0066FF]/25 dark:border-[#3B82F6]/35 bg-white dark:bg-card p-5 shadow-[0_4px_24px_rgba(0,102,255,0.07)] overflow-hidden">
-              {/* Efeito de luz sutil: reflexo suave dourado e halo azul com baixa opacidade */}
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: "easeOut" }}
+          className="mt-5 space-y-4"
+        >
+            {/* ── CARTÃO 1: MERCADO PAGO ── */}
+            <div className="relative rounded-[22px] border border-[#0066FF]/30 bg-white dark:bg-white overflow-hidden shadow-[0_4px_24px_rgba(0,102,255,0.08)]">
+
+              {/* Fundo azul-claro suave (imita o gradiente do banner de referência) */}
               <div
-                className="pointer-events-none absolute -right-12 -top-12 w-44 h-44 rounded-full bg-gradient-to-br from-amber-400/[0.08] via-[#0066FF]/[0.05] to-transparent blur-2xl"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#E8F0FF] via-[#D6E8FF] to-[#C8DFFF] opacity-60"
                 aria-hidden="true"
               />
+              {/* Brilho circular à direita */}
               <div
-                className="pointer-events-none absolute -left-8 -bottom-8 w-36 h-36 rounded-full bg-[#0066FF]/[0.04] blur-xl"
+                className="pointer-events-none absolute -right-10 -top-10 w-52 h-52 rounded-full bg-[#0066FF]/10 blur-3xl"
                 aria-hidden="true"
               />
 
-              <div className="relative z-10">
-                {/* Topo do cartão: Logo oficial + Selo sofisticado com estrela dourada */}
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <img
-                      src={mercadoPagoLogo}
-                      alt="Mercado Pago"
-                      className="h-7 w-auto object-contain select-none"
-                      draggable={false}
-                    />
-                    <div className="leading-none tracking-tight select-none">
-                      <span className="text-[15px] font-bold text-[#12264A] dark:text-white">mercado</span>
-                      <span className="text-[15px] font-bold text-[#00AEEF]"> pago</span>
-                    </div>
+              <div className="relative z-10 p-5">
+                {/* Selo Recomendado na borda superior direita do card */}
+                <span className="absolute top-4 right-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0066FF] text-white text-[11px] font-semibold tracking-tight select-none shadow-sm z-20">
+                  <Star className="w-3 h-3 fill-white text-white" />
+                  <span>Recomendado</span>
+                </span>
+
+                {/* Logo Mercado Pago */}
+                <div className="flex items-center gap-2 mb-4 select-none">
+                  <img
+                    src={mercadoPagoLogo}
+                    alt="Mercado Pago"
+                    className="h-9 w-auto object-contain shrink-0"
+                    draggable={false}
+                  />
+                  <div className="leading-[1.1] tracking-tight">
+                    <div className="text-[17px] font-extrabold text-[#12264A] leading-none">mercado</div>
+                    <div className="text-[17px] font-extrabold text-[#00AEEF] leading-none">pago</div>
                   </div>
-
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/90 dark:bg-card/90 border border-[#0066FF]/20 text-[#0066FF] dark:text-[#4C9AFF] text-[11px] font-semibold shadow-[0_1px_3px_rgba(0,102,255,0.06)] select-none">
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                    <span>Recomendado</span>
-                  </span>
                 </div>
 
-                {/* Título refinado e descrição elegante */}
-                <h2 className="mt-3.5 text-[16px] sm:text-[17px] font-bold text-foreground tracking-tight leading-snug">
+                {/* Título */}
+                <h2 className="text-[20px] font-extrabold text-[#12264A] tracking-tight leading-snug mt-8 mb-2">
                   Receba com segurança
                 </h2>
-                <p className="mt-1 text-[13px] text-muted-foreground leading-relaxed">
-                  Pagamentos via Pix rápidos e protegidos com a confiabilidade do Mercado Pago.
+
+                {/* Descrição */}
+                <p className="text-[13.5px] text-[#4A6080] leading-relaxed mb-6">
+                  Receba seus pagamentos com segurança e confiança direto na sua conta.
                 </p>
 
-                {/* Botão de ação principal */}
+                {/* Botão principal azul */}
                 <Button
                   type="button"
-                  className="w-full h-[46px] rounded-xl mt-4 bg-[#0066FF] hover:bg-[#0055D4] text-white font-medium text-[14px] shadow-xs active:scale-[0.99] transition-all cursor-pointer border-0 flex items-center justify-center gap-1.5"
+                  className="w-full h-[52px] rounded-full bg-[#0066FF] hover:bg-[#0052CC] text-white font-semibold text-[15px] shadow-[0_6px_20px_rgba(0,102,255,0.30)] active:scale-[0.985] transition-all cursor-pointer border-0 flex items-center justify-center gap-2"
                   disabled={busy}
                   onClick={connectMp}
                 >
-                  <span>{busy ? "Abrindo..." : "Conectar Mercado Pago"}</span>
-                  {!busy && <ArrowRight className="w-4 h-4 stroke-[2]" />}
+                  <span>{busy ? "Abrindo..." : "Conectar conta"}</span>
                 </Button>
               </div>
             </div>
 
-            {/* Cartão 2: Crie sua conta Dub (Símbolo D original preto e tipografia DUB Agenda) */}
-            <div className="rounded-2xl border border-border/70 dark:border-white/10 bg-white dark:bg-card p-5 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
-              {/* Topo do cartão: Símbolo D original preto + Tipografia DUB Agenda */}
-              <div className="flex items-center gap-2">
-                <img
-                  src="/auth-assets/dub_logo_d.png"
-                  alt="DUB"
-                  className="h-6 w-auto object-contain dark:invert select-none shrink-0"
-                  draggable={false}
-                />
-                <div className="flex items-baseline gap-1 select-none">
-                  <span className="text-[16px] font-extrabold text-foreground tracking-tight">DUB</span>
-                  <span className="text-[14px] font-medium text-muted-foreground tracking-normal">Agenda</span>
-                </div>
-              </div>
-
-              {/* Título e descrição refinados */}
-              <h2 className="mt-3.5 text-[16px] sm:text-[17px] font-bold text-foreground tracking-tight leading-snug">
-                Crie sua conta Dub
+            {/* ── CARTÃO 2: CRIAR CONTA NA DUB PAGO ── */}
+            <div className="rounded-[22px] border border-gray-200 dark:border-white/10 bg-white dark:bg-card p-5 shadow-[0_2px_10px_rgba(0,0,0,0.04)]">
+              {/* Título */}
+              <h2 className="text-[19px] font-extrabold text-foreground tracking-tight leading-snug mb-3">
+                Crie sua conta na Dub Pago
               </h2>
-              <p className="mt-1 text-[13px] text-muted-foreground leading-relaxed">
-                Taxas menores no Pix. Cadastro com CNPJ/MEI e documentos solicitados pelo banco.
+
+              {/* Descrição */}
+              <p className="text-[13px] text-muted-foreground leading-relaxed mb-5">
+                Taxa menor por Pix. Exige CNPJ/MEI e documentos, que o banco pede por e-mail.
               </p>
 
-              {/* Botão de ação secundário */}
+              {/* Botão outline */}
               <Button
                 type="button"
                 variant="outline"
-                className="w-full h-[46px] rounded-xl mt-4 border border-border/80 dark:border-white/15 bg-white dark:bg-transparent hover:bg-secondary/40 text-foreground font-medium text-[14px] active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                className="w-full h-[52px] rounded-full border border-gray-300 dark:border-white/15 bg-white dark:bg-transparent hover:bg-gray-50 text-foreground font-semibold text-[15px] active:scale-[0.985] transition-all cursor-pointer flex items-center justify-center gap-2"
                 disabled={busy}
                 onClick={() => setChoice("woovi")}
               >
                 <span>Criar conta</span>
-                <ArrowRight className="w-4 h-4 stroke-[2]" />
               </Button>
             </div>
           </motion.div>
-        ) : editable ? (
-          <div className="mt-6 space-y-4">
-            <div className="rounded-2xl bg-muted p-4 text-sm">
-              <p className="font-medium">Como funciona</p>
-              <p className="text-muted-foreground mt-1">1. Preencha seus dados abaixo.</p>
-              <p className="text-muted-foreground">2. Você recebe um e-mail do banco no seu Gmail.</p>
-              <p className="text-muted-foreground">3. Toque em "Validar cadastro" e envie: CCMEI (gov.br), comprovante de faturamento, foto do documento e os termos.</p>
-              <p className="text-muted-foreground">4. Quando o banco aprovar, suas finanças abrem sozinhas aqui.</p>
-            </div>
-            {FIELDS.map(([k, l]) => (
-              <div key={k} className="space-y-1.5">
-                <Label htmlFor={`own-${k}`}>{l}</Label>
-                <Input id={`own-${k}`} className="h-12 rounded-xl" value={(acc[k] as string) ?? ""} onChange={set(k)} />
-              </div>
-            ))}
-            <Button className="w-full h-[54px] rounded-full mt-2" disabled={busy} onClick={submit}>{busy ? "Criando..." : "Criar minha conta"}</Button>
-            <Button variant="ghost" className="w-full h-[54px] rounded-full" disabled={busy} onClick={() => setChoice(null)}>Voltar às opções</Button>
-          </div>
-        ) : (
-          <>
-            <p className="text-sm text-muted-foreground mt-6">Verificando automaticamente. Suas finanças abrem sozinhas assim que o banco aprovar.</p>
-            <Button variant="outline" className="w-full h-[54px] rounded-full mt-4" disabled={busy} onClick={sync}>{busy ? "Verificando..." : "Verificar agora"}</Button>
-            <Button variant="ghost" className="w-full h-[54px] rounded-full mt-2" disabled={busy} onClick={() => { setReselect(true); setChoice(null); }}>Escolher outra forma de receber</Button>
-          </>
-        )}
       </div>
     </div>
   );
