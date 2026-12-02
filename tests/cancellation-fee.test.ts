@@ -11,7 +11,7 @@ import {
 // evitando o TDZ do `vi` causado pela elevação do `vi.mock` acima dos imports.
 let config: {
   rpcResult: { data?: any; error?: any };
-  tables: Record<string, { existingRow: any | null; updateError: Error | null }>;
+  tables: Record<string, { existingRow: any | null; updateError: Error | null; updateAffectedRows?: number }>;
   rpcCalls: number;
 } = {
   rpcResult: { data: null, error: new Error("RPC unavailable") },
@@ -33,14 +33,26 @@ vi.mock("@/integrations/supabase/client", () => ({
             maybeSingle: () => Promise.resolve({ data: t.existingRow, error: null }),
           }),
         }),
-        update: () => ({
-          eq: () =>
+        update: () => {
+          const chain: any = {};
+          chain.eq = () => chain;
+          chain.select = () =>
             Promise.resolve(
               t.updateError
                 ? { data: null, error: t.updateError }
-                : { data: null, error: null }
-            ),
-        }),
+                : {
+                    data:
+                      (t.updateAffectedRows !== undefined
+                        ? t.updateAffectedRows > 0
+                        : t.existingRow !== null
+                      )
+                        ? [{ id: t.existingRow?.id ?? "updated" }]
+                        : [],
+                    error: null,
+                  }
+            );
+          return chain;
+        },
       };
     },
   },
@@ -51,7 +63,7 @@ function configureSupabase({
   tables = {},
 }: {
   rpcResult?: { data?: any; error?: any };
-  tables?: Record<string, { existingRow: any | null; updateError: Error | null }>;
+  tables?: Record<string, { existingRow: any | null; updateError: Error | null; updateAffectedRows?: number }>;
 } = {}) {
   config.rpcResult = rpcResult;
   config.tables = tables;
@@ -354,13 +366,26 @@ describe("dispenseCancellationDebt — libera manualmente a taxa de cancelamento
     configureSupabase({
       tables: {
         informacoes_empresa: { existingRow: null, updateError: null },
-        cliente_debitos_cancelamento: { existingRow: null, updateError: null },
+        cliente_debitos_cancelamento: { existingRow: { id: "debito-1", cliente_id: clienteId }, updateError: null },
       },
     });
 
     const resultado = await dispenseCancellationDebt({ clienteId });
 
     expect(resultado).toBe(true);
+  });
+
+  test("retorna false quando a atualizacao de informacoes_empresa nao afeta nenhuma linha (sucesso silencioso sem persistir)", async () => {
+    configureSupabase({
+      tables: {
+        informacoes_empresa: { existingRow: { id: "linha-1", valor: "{}" }, updateError: null, updateAffectedRows: 0 },
+        cliente_debitos_cancelamento: { existingRow: null, updateError: null },
+      },
+    });
+
+    const resultado = await dispenseCancellationDebt({ clienteId });
+
+    expect(resultado).toBe(false);
   });
 
   test("retorna false quando clienteId nao e informado", async () => {

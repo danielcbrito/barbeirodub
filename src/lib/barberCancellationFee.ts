@@ -385,16 +385,21 @@ export async function dispenseCancellationDebt({
         }));
       }
 
-      const { error: updateError } = await supabase
+      const { data: updateData, error: updateError } = await supabase
         .from("informacoes_empresa")
         .update({
           valor: JSON.stringify(parsed),
           ativo: false,
           atualizado_em: new Date().toISOString(),
         } as any)
-        .eq("id", existing.id);
+        .eq("id", existing.id)
+        .select("id");
 
       if (updateError) throw updateError;
+      // Sucesso silencioso sem afetar linhas (ex: RLS bloqueou a atualização)
+      if (!updateData || updateData.length === 0) {
+        return false;
+      }
       released = true;
     }
   } catch (err) {
@@ -416,9 +421,11 @@ export async function dispenseCancellationDebt({
       query = query.eq("id", debitoId);
     }
 
-    const { error: updateError } = await query;
+    const { data: updateData3, error: updateError3 } = await query.select("id");
 
-    if (!updateError) released = true;
+    if (!updateError3 && updateData3 && updateData3.length > 0) {
+      released = true;
+    }
   } catch {}
 
   return released;
