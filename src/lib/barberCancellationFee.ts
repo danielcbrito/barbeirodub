@@ -345,7 +345,13 @@ export async function dispenseCancellationDebt({
     });
 
     if (!error && data?.success) {
-      return true;
+      // A RPC pode liberar apenas um item (quando p_item_id é informado)
+      // e deixar status = 'pendente' se houver outros itens pendentes.
+      // Só encerra aqui se a liberação foi completa; caso contrário, deixa
+      // o step 2 fazer a liberação total para desbloquear o cliente.
+      if (Number(data.total_pendente || 0) === 0) {
+        return true;
+      }
     }
   } catch {}
 
