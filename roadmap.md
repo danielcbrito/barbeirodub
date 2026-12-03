@@ -1,5 +1,10 @@
 # Payment provider cleanup
 
+## Autorização Mercado Pago no celular
+- [x] Remover o esquema nativo inventado e preservar o endereço HTTPS oficial de consentimento em todas as plataformas, com validação e erro recuperável.
+- [x] Adicionar testes de preservação dos parâmetros e rejeição de destinos inválidos; documentar os limites da abertura nativa.
+- [ ] Confirmar autorização e retorno no celular afetado — depende da sessão real do barbeiro e do aplicativo Mercado Pago; a sessão externa não pode ser criada automaticamente.
+
 ## Subcontas removidas e PIX por conta própria
 - [x] Desvincular as subcontas antigas de todos os barbeiros, exceto Túlio, preservando o histórico e a conexão Mercado Pago do Barbeiro Teste.
 - [x] Expor ao cliente somente a disponibilidade segura do PIX, sincronizada com a conta aprovada e a credencial do próprio barbeiro.

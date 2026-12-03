@@ -3,6 +3,7 @@ import { Check, Star } from "lucide-react";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { invokeAuthenticatedFunction } from "@/lib/invokeAuthenticatedFunction";
+import { openMercadoPagoAuthorization } from "@/lib/mercadoPagoAuthorization";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -43,26 +44,24 @@ export function OwnAccountGate({ barbeiroId, onBack, children }: { barbeiroId: s
     if (!mp) return;
     if (mp === "ok") toast.success("Mercado Pago conectado. Seus Pix já caem na sua conta.");
     else if (mp === "erro") toast.error("Não foi possível conectar o Mercado Pago. Tente novamente.");
+    else if (mp === "cancelado") toast.info("Autorização cancelada. Sua conta não foi conectada.");
     window.history.replaceState(null, "", window.location.pathname);
   }, []);
 
   const connectMp = async () => {
+    if (busy) return;
     setBusy(true);
-    const { data, error } = await invokeAuthenticatedFunction<{ url: string }>("mercadopago-oauth", { body: { action: "start", origin: window.location.origin } });
-    if (error || !data?.url) { setBusy(false); toast.error(error?.message || "Mercado Pago indisponível no momento."); return; }
-
-    // No iPhone (iOS), abre direto no aplicativo do Mercado Pago via deep link
-    // (mercadopago://), em vez de abrir a autorização no navegador. Nas demais
-    // plataformas, mantém o comportamento normal no browser.
-    const isIOS =
-      /iPad|iPhone|iPod/.test(navigator.platform) ||
-      (navigator.platform === "MacIntel" && typeof navigator.maxTouchPoints === "number" && navigator.maxTouchPoints > 1);
-
-    const url = isIOS
-      ? data.url.replace(/^https:\/\/auth\.mercadopago\.com\.br/, "mercadopago://auth.mercadopago.com.br")
-      : data.url;
-
-    window.location.href = url;
+    try {
+      const { data, error } = await invokeAuthenticatedFunction<{ url: string }>("mercadopago-oauth", { body: { action: "start", origin: window.location.origin } });
+      if (error) throw error;
+      if (!data?.url) throw new Error("Mercado Pago indisponível no momento.");
+      // The operating system/provider owns native handoff. Never invent a deep link.
+      openMercadoPagoAuthorization(data.url);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível abrir a autorização do Mercado Pago.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   useEffect(() => {

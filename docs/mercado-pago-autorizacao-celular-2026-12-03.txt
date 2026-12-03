@@ -1,0 +1,53 @@
+MERCADO PAGO — AUTORIZAÇÃO NO CELULAR
+
+Camada usuário
+O botão Conectar conta deve abrir o consentimento oficial do Mercado Pago.
+Não basta abrir a tela inicial da conta. Não é possível prometer que o
+consentimento ocorrerá dentro do aplicativo nativo: o fluxo OAuth documentado
+requer interação com o navegador do vendedor. O banco e o sistema operacional
+controlam eventuais transferências entre navegador e aplicativo.
+
+Camada frontend
+Antes, no iOS, o endereço HTTPS era substituído por
+mercadopago://auth.mercadopago.com.br/authorization. Esse esquema não é
+documentado para consentimento OAuth e explica a abertura sem autorização.
+Agora openMercadoPagoAuthorization valida origem, caminho e parâmetros
+obrigatórios, preserva a URL completa e navega na mesma janela em todos os
+dispositivos. Não há tentativa de abrir a página inicial do banco como fallback.
+Falhas de obtenção/validação liberam o botão e mostram erro recuperável.
+Cancelamento retornado pelo banco é exibido sem afirmar conexão bem-sucedida.
+
+Camada backend / N8N
+Não há N8N neste fluxo. mercadopago-oauth exige sessão do barbeiro no início,
+gera state assinado e retorna a URL de autorização oficial. O callback valida
+state e troca o código por credenciais no servidor. Não foi alterada a lógica
+de autorização nem de cobrança. O import de tipo Supabase no helper foi
+alinhado à versão do cliente compartilhado para eliminar incompatibilidade.
+
+Camada Supabase
+Credenciais continuam somente em barber_mp_credentials. A conta própria só
+é marcada aprovada após a troca de código e gravação pelo servidor. Nenhum
+saldo, cobrança, conta ou autorização real foi modificado nesta correção.
+
+Camada serviços externos
+Documentação oficial consultada:
+https://www.mercadopago.com.br/developers/pt/docs/security/oauth/creation
+Authorization code solicita consentimento explícito em página web e retorna
+um código ao callback registrado. Não foi encontrado contrato oficial para
+o esquema mercadopago:// usado anteriormente na autorização.
+
+Fluxo
+Barbeiro -> botão Conectar conta -> função autenticada -> URL HTTPS oficial
+-> login/consentimento Mercado Pago -> callback com code/state
+-> troca segura do código -> credenciais próprias -> retorno ao DUB.
+Sem sessão: função recusa; URL inválida: frontend não navega; autorização
+cancelada: conta não é conectada; callback inválido/troca falha: retorna erro.
+Cobranças Pix continuam pelo provedor aprovado do próprio barbeiro, sem
+alterar Woovi ou herdar conta do dono da barbearia.
+
+Verificação
+Testes de regressão cobrem preservação exata da URL, state e callback,
+rejeição de esquema nativo inventado, domínio indevido, página inicial e
+parâmetros incompletos. A autorização real depende de sessão do barbeiro e
+consentimento no dispositivo. O Supabase externo recusa criação automática
+de sessão de teste; portanto a autorização real no celular não foi validada.

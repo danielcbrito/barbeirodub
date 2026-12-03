@@ -194,6 +194,7 @@ interface CarteiraPageProps {
   barbeiroId: string;
   barbeiroNome: string;
   basePath?: string;
+  onBack?: () => void;
 }
 
 interface BarberRow {
@@ -786,7 +787,7 @@ function withTimeout<T>(promise: PromiseLike<T> | Promise<T>, ms = 3000, fallbac
 
 export function CarteiraPage(props: CarteiraPageProps) {
   return (
-    <OwnAccountGate barbeiroId={props.barbeiroId}>
+    <OwnAccountGate barbeiroId={props.barbeiroId} onBack={props.onBack}>
       <CarteiraPageInner {...props} />
     </OwnAccountGate>
   );

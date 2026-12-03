@@ -1,0 +1,39 @@
+import { describe, expect, test } from "bun:test";
+import { openMercadoPagoAuthorization } from "../src/lib/mercadoPagoAuthorization";
+
+const authorizationUrl = "https://auth.mercadopago.com.br/authorization?client_id=123&response_type=code&platform_id=mp&redirect_uri=https%3A%2F%2Fexample.com%2Fcallback&state=test.signed-state";
+
+describe("Mercado Pago consent navigation", () => {
+  test("opens the complete HTTPS consent address without replacing it with an app scheme", () => {
+    const visited: string[] = [];
+    openMercadoPagoAuthorization(authorizationUrl, (url) => visited.push(url));
+    expect(visited).toEqual([authorizationUrl]);
+    expect(new URL(visited[0]).searchParams.get("state")).toBe("test.signed-state");
+    expect(new URL(visited[0]).searchParams.get("redirect_uri")).toBe("https://example.com/callback");
+  });
+
+  test("does not navigate to an invented native app scheme", () => {
+    let calls = 0;
+    expect(() => openMercadoPagoAuthorization(authorizationUrl.replace("https://", "mercadopago://"), () => calls++)).toThrow();
+    expect(calls).toBe(0);
+  });
+
+  test("does not send consent data to an unrelated host or the account homepage", () => {
+    let calls = 0;
+    for (const url of [
+      authorizationUrl.replace("auth.mercadopago.com.br", "auth.mercadopago.com.br.example.com"),
+      authorizationUrl.replace("/authorization?", "/?"),
+    ]) expect(() => openMercadoPagoAuthorization(url, () => calls++)).toThrow();
+    expect(calls).toBe(0);
+  });
+
+  test("rejects incomplete consent requests instead of opening an unrelated screen", () => {
+    let calls = 0;
+    for (const param of ["client_id", "response_type", "platform_id", "redirect_uri", "state"]) {
+      const url = new URL(authorizationUrl);
+      url.searchParams.delete(param);
+      expect(() => openMercadoPagoAuthorization(url.toString(), () => calls++)).toThrow();
+    }
+    expect(calls).toBe(0);
+  });
+});

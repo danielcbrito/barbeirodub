@@ -1,5 +1,5 @@
 // Mercado Pago Connect: cada barbeiro conecta a própria conta (OAuth) e o Pix sai no nome dele.
-import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
 
 const API = 'https://api.mercadopago.com';
 export const APP_ORIGINS = ['https://barbeirodub.lovable.app', 'https://id-preview--bb9e9713-76ad-4c43-b625-e789cde8ffbc.lovable.app'];
