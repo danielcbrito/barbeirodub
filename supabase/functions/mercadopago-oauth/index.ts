@@ -33,10 +33,19 @@ Deno.serve(async (req) => {
   }
   const ctx = await requireUser(req);
   if (ctx instanceof Response) return ctx;
-  if (!Deno.env.get('MP_CLIENT_ID') || !Deno.env.get('MP_CLIENT_SECRET')) return errorResponse('NOT_CONFIGURED', 'Mercado Pago ainda não configurado', 503);
   const body = await req.json().catch(() => ({}));
   const { data: b } = await ctx.admin.from('barbeiros').select('id').eq('user_id', ctx.userId).eq('ativo', true).limit(1).maybeSingle();
   if (!b) return errorResponse('NOT_FOUND', 'Barbeiro não encontrado', 404);
+  if (body.action === 'disconnect') {
+    // Apaga os tokens do barbeiro e volta a conta para rascunho; o gatilho fecha o Pix do cliente na hora.
+    const { error: e1 } = await ctx.admin.from('barber_mp_credentials').delete().eq('barbeiro_id', b.id);
+    if (e1) { console.error('[mercadopago-oauth] disconnect', e1.message); return errorResponse('DISCONNECT_FAILED', 'Não foi possível desconectar agora', 500); }
+    const { error: e2 } = await ctx.admin.from('barber_payment_accounts').update({ provider: 'woovi', status: 'draft', status_message: null })
+      .eq('barbeiro_id', b.id).eq('provider', 'mercadopago');
+    if (e2) { console.error('[mercadopago-oauth] disconnect', e2.message); return errorResponse('DISCONNECT_FAILED', 'Não foi possível desconectar agora', 500); }
+    return jsonResponse({ ok: true });
+  }
+  if (!Deno.env.get('MP_CLIENT_ID') || !Deno.env.get('MP_CLIENT_SECRET')) return errorResponse('NOT_CONFIGURED', 'Mercado Pago ainda não configurado', 503);
   const origin = APP_ORIGINS.includes(body.origin) ? body.origin : APP_ORIGINS[0];
   const url = new URL('https://auth.mercadopago.com.br/authorization');
   url.search = new URLSearchParams({ client_id: Deno.env.get('MP_CLIENT_ID')!, response_type: 'code', platform_id: 'mp',

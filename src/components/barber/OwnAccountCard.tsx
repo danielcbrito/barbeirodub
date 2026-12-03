@@ -31,6 +31,9 @@ const FIELDS = [["full_name", "Nome completo"], ["tax_id", "CNPJ da barbearia / 
 
 const OwnAccountContext = createContext<Acc | null>(null);
 export function useOwnAccount() { return useContext(OwnAccountContext); }
+const DisconnectMpContext = createContext<(() => Promise<void>) | null>(null);
+/** Disconnects the barber's Mercado Pago (server removes tokens) and returns Finanças to account choice. */
+export function useDisconnectMercadoPago() { return useContext(DisconnectMpContext); }
 
 /** Finanças só abre depois que o barbeiro cria a conta dele. A conta principal existente do Túlio passa direto. */
 export function OwnAccountGate({ barbeiroId, onBack, children }: { barbeiroId: string; onBack?: () => void; children: ReactNode }) {
@@ -126,7 +129,18 @@ export function OwnAccountGate({ barbeiroId, onBack, children }: { barbeiroId: s
     );
   }
   if (acc.status === "approved") {
-    return <OwnAccountContext.Provider value={acc}>{children}</OwnAccountContext.Provider>;
+    const disconnectMp = async () => {
+      const { error } = await invokeAuthenticatedFunction<{ ok: boolean }>("mercadopago-oauth", { body: { action: "disconnect" } });
+      if (error) throw error;
+      setChoice(null);
+      setReselect(false);
+      setAcc((a) => (a ? { ...a, provider: "woovi", status: "draft", status_message: null } : a));
+    };
+    return (
+      <DisconnectMpContext.Provider value={disconnectMp}>
+        <OwnAccountContext.Provider value={acc}>{children}</OwnAccountContext.Provider>
+      </DisconnectMpContext.Provider>
+    );
   }
 
   const editable = reselect || acc.status === "draft" || acc.status === "rejected";

@@ -35,7 +35,17 @@ import {
 import pixLogo from "@/assets/pix-logo.png";
 import logoDub from "@/assets/logo-dub.png";
 import mercadoPagoLogo from "@/assets/banks/mercado-pago.png";
-import { OwnAccountGate, useOwnAccount } from "./OwnAccountCard";
+import { OwnAccountGate, useDisconnectMercadoPago, useOwnAccount } from "./OwnAccountCard";
+import { openMercadoPagoAccount } from "@/lib/mercadoPagoAuthorization";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   saveFinancialPin,
   getSavedFinancialPin,
@@ -800,33 +810,24 @@ function CarteiraPageInner({
 }: CarteiraPageProps) {
   const ownAccount = useOwnAccount();
   const isMercadoPago = ownAccount?.provider === "mercadopago";
-  const MP_URL = "https://www.mercadopago.com.br";
-
-  // Abre a conta do Mercado Pago: app nativo no celular (iOS/Android), site no desktop.
-  const openMercadoPagoApp = useCallback(() => {
-    const isIOS =
-      /iPad|iPhone|iPod/.test(navigator.platform) ||
-      (navigator.platform === "MacIntel" && typeof navigator.maxTouchPoints === "number" && navigator.maxTouchPoints > 1);
-    const isAndroid = /android/i.test(navigator.userAgent);
-
-    if (isIOS) {
-      // Tenta o deep link do app nativo; se não estiver instalado ou falhar, cai para o site.
-      window.location.href = "mercadopago://";
-      setTimeout(() => {
-        window.location.href = MP_URL;
-      }, 800);
-      return;
+  // Abre a conta do Mercado Pago: app nativo no celular, site no computador.
+  const openMercadoPagoApp = useCallback(() => openMercadoPagoAccount(), []);
+  const disconnectMercadoPago = useDisconnectMercadoPago();
+  const [mpMenuOpen, setMpMenuOpen] = useState(false);
+  const [mpDisconnecting, setMpDisconnecting] = useState(false);
+  const handleDisconnectMp = async () => {
+    if (!disconnectMercadoPago || mpDisconnecting) return;
+    setMpDisconnecting(true);
+    try {
+      await disconnectMercadoPago();
+      setMpMenuOpen(false);
+      toast.success("Mercado Pago desconectado.");
+    } catch (err) {
+      toast.error((err as Error)?.message || "Não foi possível desconectar agora.");
+    } finally {
+      setMpDisconnecting(false);
     }
-
-    if (isAndroid) {
-      window.location.href =
-        "intent://mercadopago.com.br/#Intent;scheme=mercadopago;package=com.mercadopago.wallet;S.browser_fallback_url=https://www.mercadopago.com.br;end";
-      return;
-    }
-
-    // Desktop / navegador comum
-    window.location.href = MP_URL;
-  }, [MP_URL]);
+  };
 
   const cached = walletCache.get(barbeiroId) || readLocalWalletCache(barbeiroId);
 
@@ -2395,25 +2396,39 @@ function CarteiraPageInner({
           )}
           {/* 2. MERCADO PAGO BANNER (conectado) */}
           {isMercadoPago ? (
-            <div className="w-full rounded-[22px] border border-[#0066FF]/30 bg-[#E8F0FF]/40 shadow-[0_4px_24px_rgba(0,102,255,0.08)] overflow-hidden">
-              <div className="p-4 sm:p-5">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <img
-                      src={mercadoPagoLogo}
-                      alt="Mercado Pago"
-                      className="h-5 w-auto object-contain shrink-0"
-                    />
-                    <span className="text-[12px] font-semibold text-[#12264A] tracking-tight">
-                      Mercado Pago
-                    </span>
-                  </div>
-                  <span className="text-[11px] font-semibold bg-[#0066FF]/10 text-[#0066FF] px-2 py-0.5 rounded-full">
-                    Conectado
-                  </span>
-                </div>
-              </div>
-            </div>
+            <>
+              <button
+                type="button"
+                onClick={() => setMpMenuOpen(true)}
+                className="w-full rounded-[22px] border border-border/60 bg-card p-4 sm:p-5 flex items-center justify-between gap-3 active:scale-[0.99] transition-all cursor-pointer text-left"
+              >
+                <img src={mercadoPagoLogo} alt="Mercado Pago" className="h-6 w-auto object-contain shrink-0" />
+                <span className="flex items-center gap-2">
+                  <span className="text-[12px] font-medium text-foreground bg-muted/60 px-2.5 py-1 rounded-full">Conectado</span>
+                  <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                </span>
+              </button>
+              <AlertDialog open={mpMenuOpen} onOpenChange={(o) => !mpDisconnecting && setMpMenuOpen(o)}>
+                <AlertDialogContent className="rounded-3xl">
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Desconectar Mercado Pago?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Seus clientes deixam de pagar por Pix no app até você conectar uma conta novamente.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
+                    <Button
+                      onClick={handleDisconnectMp}
+                      disabled={mpDisconnecting}
+                      className="w-full h-[52px] rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    >
+                      {mpDisconnecting ? <Loader2 className="w-4 h-4 animate-spin" /> : "Desconectar"}
+                    </Button>
+                    <AlertDialogCancel disabled={mpDisconnecting} className="w-full h-[52px] rounded-full mt-0">Cancelar</AlertDialogCancel>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </>
           ) : (
             <div className="w-full rounded-2xl p-4 sm:p-5 bg-card text-card-foreground border border-border/40 shadow-xs relative overflow-hidden transition-all">
                 <div className="flex items-center justify-between gap-3">

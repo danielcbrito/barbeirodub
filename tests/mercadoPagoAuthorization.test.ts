@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { openMercadoPagoAuthorization } from "../src/lib/mercadoPagoAuthorization";
+import { mercadoPagoAccountTarget, openMercadoPagoAuthorization } from "../src/lib/mercadoPagoAuthorization";
 
 const authorizationUrl = "https://auth.mercadopago.com.br/authorization?client_id=123&response_type=code&platform_id=mp&redirect_uri=https%3A%2F%2Fexample.com%2Fcallback&state=test.signed-state";
 
@@ -44,5 +44,20 @@ describe("Mercado Pago consent navigation", () => {
     expect(visited[0]).toContain("scheme=https;package=com.mercadopago.wallet;");
     expect(visited[0]).toContain(encodeURIComponent(authorizationUrl));
     expect(visited[0]).toContain(new URL(authorizationUrl).search);
+  });
+});
+
+describe("Mercado Pago account access", () => {
+  test("Android opens the installed Mercado Pago app with website fallback", () => {
+    const t = mercadoPagoAccountTarget("Mozilla/5.0 (Linux; Android 14; Pixel 8)");
+    expect(t.primary.startsWith("intent://")).toBe(true);
+    expect(t.primary).toContain("package=com.mercadopago.wallet;");
+    expect(t.primary).toContain("S.browser_fallback_url=https%3A%2F%2Fwww.mercadopago.com.br;");
+  });
+  test("iPhone opens the Mercado Pago app and falls back to the website", () => {
+    expect(mercadoPagoAccountTarget("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)")).toEqual({ primary: "mercadopago://", fallback: "https://www.mercadopago.com.br" });
+  });
+  test("computers open the website", () => {
+    expect(mercadoPagoAccountTarget("Mozilla/5.0 (Windows NT 10.0)").primary).toBe("https://www.mercadopago.com.br");
   });
 });
