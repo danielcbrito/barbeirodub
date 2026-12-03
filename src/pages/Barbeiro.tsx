@@ -933,7 +933,6 @@ const Barbeiro = () => {
             )}
 
             <motion.div
-              key={location.pathname}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.14, ease: "easeOut" }}
@@ -1059,7 +1058,6 @@ const Barbeiro = () => {
                 : "p-6 lg:p-8"
             )}>
               <motion.div
-              key={location.pathname}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.14, ease: "easeOut" }}
