@@ -801,6 +801,33 @@ function CarteiraPageInner({
   const ownAccount = useOwnAccount();
   const isMercadoPago = ownAccount?.provider === "mercadopago";
   const MP_URL = "https://www.mercadopago.com.br";
+
+  // Abre a conta do Mercado Pago: app nativo no celular (iOS/Android), site no desktop.
+  const openMercadoPagoApp = useCallback(() => {
+    const isIOS =
+      /iPad|iPhone|iPod/.test(navigator.platform) ||
+      (navigator.platform === "MacIntel" && typeof navigator.maxTouchPoints === "number" && navigator.maxTouchPoints > 1);
+    const isAndroid = /android/i.test(navigator.userAgent);
+
+    if (isIOS) {
+      // Tenta o deep link do app nativo; se não estiver instalado ou falhar, cai para o site.
+      window.location.href = "mercadopago://";
+      setTimeout(() => {
+        window.location.href = MP_URL;
+      }, 800);
+      return;
+    }
+
+    if (isAndroid) {
+      window.location.href =
+        "intent://mercadopago.com.br/#Intent;scheme=mercadopago;package=com.mercadopago.wallet;S.browser_fallback_url=https://www.mercadopago.com.br;end";
+      return;
+    }
+
+    // Desktop / navegador comum
+    window.location.href = MP_URL;
+  }, [MP_URL]);
+
   const cached = walletCache.get(barbeiroId) || readLocalWalletCache(barbeiroId);
 
   // Inicialização instantânea do barbeiro (Zero Latency)
@@ -2297,15 +2324,21 @@ function CarteiraPageInner({
             )}
           </div>
 
-          {/* Botões: sacar (MP: só sacar, sem extrato ao lado) */}
+          {/* Botão: acessar conta Mercado Pago (abre o app nativo no celular) */}
           {isMercadoPago ? (
             <div className="pt-8">
               <button
                 type="button"
-                onClick={() => (window.location.href = MP_URL)}
-                className="w-full h-[52px] rounded-full bg-foreground text-background font-semibold text-[16px] dark:bg-background dark:text-foreground flex items-center justify-center active:scale-98 transition-all cursor-pointer"
+                onClick={openMercadoPagoApp}
+                className="w-full h-[52px] rounded-full bg-foreground text-background font-semibold text-[16px] dark:bg-background dark:text-foreground flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer"
               >
-                Sacar
+                <img
+                  src={mercadoPagoLogo}
+                  alt="Mercado Pago"
+                  className="h-5 w-auto object-contain shrink-0"
+                  draggable={false}
+                />
+                <span>Acessar conta</span>
               </button>
             </div>
           ) : (
@@ -2360,11 +2393,11 @@ function CarteiraPageInner({
               </div>
             </div>
           )}
-          {/* 2. CHAVE PIX / MERCADO PAGO BANNER */}
+          {/* 2. MERCADO PAGO BANNER (conectado) */}
           {isMercadoPago ? (
             <div className="w-full rounded-[22px] border border-[#0066FF]/30 bg-[#E8F0FF]/40 shadow-[0_4px_24px_rgba(0,102,255,0.08)] overflow-hidden">
               <div className="p-4 sm:p-5">
-                <div className="flex items-center justify-between gap-3 mb-3">
+                <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <img
                       src={mercadoPagoLogo}
@@ -2379,12 +2412,6 @@ function CarteiraPageInner({
                     Conectado
                   </span>
                 </div>
-                <p className="text-[17px] sm:text-[18px] font-semibold text-[#12264A] tracking-tight tabular-nums mb-1">
-                  {ownAccount?.pix_key ? maskPixKey(ownAccount?.pix_key, null) : "Não cadastrada"}
-                </p>
-                <p className="text-[12px] text-[#4A6080] truncate">
-                  Sua chave Pix do Mercado Pago · Acesse sua conta para sacar
-                </p>
               </div>
             </div>
           ) : (
