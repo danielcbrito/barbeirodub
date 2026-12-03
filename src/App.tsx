@@ -4,11 +4,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
-import { BrowserRouter, Routes, Route, useNavigate, useLocation, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { useEffect, lazy as reactLazy, Suspense } from "react";
 import { useMaintenanceMode } from "@/hooks/useMaintenanceMode";
-import { MaintenanceScreen } from "@/components/MaintenanceScreen";
 import { MaintenanceWarningBanner } from "@/components/MaintenanceWarningBanner";
 import { captureReferralFromUrl } from "@/lib/referral";
 import { useRefreshRequired } from "@/hooks/useRefreshRequired";
@@ -189,11 +188,8 @@ const PUBLIC_ROUTES = [
 
 function MaintenanceWrapper({ children }: { children: React.ReactNode }) {
   const location = useLocation();
-  const navigate = useNavigate();
-  const { 
-    isMaintenanceMode, 
-    maintenanceMessage, 
-    isLoading, 
+  const {
+    isLoading,
     isAllowedUser,
     isAuthenticated,
     warningActive,
@@ -257,18 +253,9 @@ function MaintenanceWrapper({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // If user is authenticated but NOT allowed, and maintenance is active
-  if (isAuthenticated && isMaintenanceMode) {
-    return (
-      <MaintenanceScreen 
-        message={maintenanceMessage || undefined}
-        onExit={() => {
-          navigate('/');
-        }}
-      />
-    );
-  }
-
+  // Manutenção desativada: o app permanece aberto para todos (incluindo cadastro
+  // de contas dos barbeiros). Não há mais tela de bloqueio de manutenção aqui;
+  // no máximo o aviso de banner abaixo, quando houver.
   // Normal flow - show warning banner if active
   return (
     <div className="flex flex-col min-h-app">

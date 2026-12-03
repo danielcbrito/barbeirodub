@@ -50,7 +50,19 @@ export function OwnAccountGate({ barbeiroId, onBack, children }: { barbeiroId: s
     setBusy(true);
     const { data, error } = await invokeAuthenticatedFunction<{ url: string }>("mercadopago-oauth", { body: { action: "start", origin: window.location.origin } });
     if (error || !data?.url) { setBusy(false); toast.error(error?.message || "Mercado Pago indisponível no momento."); return; }
-    window.location.href = data.url;
+
+    // No iPhone (iOS), abre direto no aplicativo do Mercado Pago via deep link
+    // (mercadopago://), em vez de abrir a autorização no navegador. Nas demais
+    // plataformas, mantém o comportamento normal no browser.
+    const isIOS =
+      /iPad|iPhone|iPod/.test(navigator.platform) ||
+      (navigator.platform === "MacIntel" && typeof navigator.maxTouchPoints === "number" && navigator.maxTouchPoints > 1);
+
+    const url = isIOS
+      ? data.url.replace(/^https:\/\/auth\.mercadopago\.com\.br/, "mercadopago://auth.mercadopago.com.br")
+      : data.url;
+
+    window.location.href = url;
   };
 
   useEffect(() => {
