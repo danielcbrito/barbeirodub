@@ -1,4 +1,5 @@
 import { useEffect, Suspense, useState, useRef, useCallback, lazy } from "react";
+import { motion } from "framer-motion";
 import { useNavigate, Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { differenceInDays } from "date-fns";
@@ -931,6 +932,13 @@ const Barbeiro = () => {
               </div>
             )}
 
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.14, ease: "easeOut" }}
+              className="w-full"
+            >
             <Suspense fallback={<LoadingFallback />}>
               <Routes>
                 {isInGracePeriod ? (
@@ -993,6 +1001,7 @@ const Barbeiro = () => {
                 )}
               </Routes>
             </Suspense>
+            </motion.div>
           </div>
         </main>
 
@@ -1049,7 +1058,14 @@ const Barbeiro = () => {
                 ? "p-0"
                 : "p-6 lg:p-8"
             )}>
-              <Suspense fallback={<LoadingFallback />}>
+              <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.14, ease: "easeOut" }}
+              className="w-full"
+            >
+            <Suspense fallback={<LoadingFallback />}>
                 <Routes>
                   {isInGracePeriod ? (
                     <>
@@ -1110,6 +1126,7 @@ const Barbeiro = () => {
                   )}
                 </Routes>
               </Suspense>
+            </motion.div>
             </div>
           </div>
         </main>

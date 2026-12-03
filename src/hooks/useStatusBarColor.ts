@@ -36,7 +36,12 @@ export function applyStatusBarColor(color: string) {
   META_NAMES.forEach((name) => upsertMeta(name, resolvedColor));
 
   // No iOS Safari, Chrome e PWA standalone ("Adicionar à Tela de Início"):
-  upsertMeta("apple-mobile-web-app-status-bar-style", "black-translucent");
+  // 'default' (opaco) elimina a camada translúcida desfocada que o WebKit
+  // desenha sobre a barra de status quando usamos 'black-translucent'
+  // (WebKit bug #301994). Assim o topo se integra limpo ao app, sem borrão
+  // branco nem faixa artificial. iOS lê este meta no lançamento do webapp,
+  // por isso usamos um único valor (o tema claro é o predominante da DUB).
+  upsertMeta("apple-mobile-web-app-status-bar-style", "default");
   if (resolvedColor === "#0D0D0D" || resolvedColor === "#0A0A0A" || resolvedColor === "#0f0f0f") {
     document.documentElement.style.setProperty("background-color", resolvedColor, "important");
     document.body.style.setProperty("background-color", resolvedColor, "important");
