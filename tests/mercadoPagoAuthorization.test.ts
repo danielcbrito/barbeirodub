@@ -36,4 +36,13 @@ describe("Mercado Pago consent navigation", () => {
     }
     expect(calls).toBe(0);
   });
+
+  test("on Android hands the unchanged consent address to the Mercado Pago app with browser fallback", () => {
+    const visited: string[] = [];
+    openMercadoPagoAuthorization(authorizationUrl, (url) => visited.push(url), "Mozilla/5.0 (Linux; Android 14)");
+    expect(visited[0].startsWith("intent://auth.mercadopago.com.br/authorization?")).toBe(true);
+    expect(visited[0]).toContain("scheme=https;package=com.mercadopago.wallet;");
+    expect(visited[0]).toContain(encodeURIComponent(authorizationUrl));
+    expect(visited[0]).toContain(new URL(authorizationUrl).search);
+  });
 });

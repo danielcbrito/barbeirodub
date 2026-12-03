@@ -2,6 +2,7 @@
 export function openMercadoPagoAuthorization(
   authorizationUrl: string,
   navigate: (url: string) => void = (url) => window.location.assign(url),
+  userAgent: string = typeof navigator !== "undefined" ? navigator.userAgent : "",
 ): void {
   const url = new URL(authorizationUrl);
   if (
@@ -16,5 +17,17 @@ export function openMercadoPagoAuthorization(
   ) {
     throw new Error("Endereço de autorização do Mercado Pago inválido. Tente novamente.");
   }
-  navigate(authorizationUrl);
+  navigate(isAndroid(userAgent) ? androidAppIntent(url, authorizationUrl) : authorizationUrl);
+}
+
+const MP_ANDROID_PACKAGE = "com.mercadopago.wallet";
+
+function isAndroid(ua: string): boolean {
+  return /Android/i.test(ua);
+}
+
+/** Same HTTPS consent address, handed to the installed Mercado Pago app; browser if absent. */
+export function androidAppIntent(url: URL, authorizationUrl: string): string {
+  return `intent://${url.host}${url.pathname}${url.search}#Intent;scheme=https;package=${MP_ANDROID_PACKAGE};` +
+    `S.browser_fallback_url=${encodeURIComponent(authorizationUrl)};end`;
 }
