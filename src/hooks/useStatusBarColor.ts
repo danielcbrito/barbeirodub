@@ -36,11 +36,10 @@ export function applyStatusBarColor(color: string) {
   META_NAMES.forEach((name) => upsertMeta(name, resolvedColor));
 
   // No iOS Safari, Chrome e PWA standalone ("Adicionar à Tela de Início"):
-  // 'black-translucent' deixa o conteúdo subir por debaixo da barra de status
-  // (horário, bateria, notch/Dynamic Island), então o banner e o fundo ocupam
-  // o topo inteiro sem deixar aquela barra branca acima do app. O conteúdo
-  // deve ter fundo sólido até a borda superior para evitar borrão translúcido.
-  upsertMeta("apple-mobile-web-app-status-bar-style", "black-translucent");
+  // 'black' deixa a barra de status com fundo sólido preto, sem borrão
+  // translúcido atrás dos indicadores (horário, bateria, sinal). O conteúdo
+  // mantém fundo sólido até a borda superior.
+  upsertMeta("apple-mobile-web-app-status-bar-style", "black");
   if (resolvedColor === "#0D0D0D" || resolvedColor === "#0A0A0A" || resolvedColor === "#0f0f0f") {
     document.documentElement.style.setProperty("background-color", resolvedColor, "important");
     document.body.style.setProperty("background-color", resolvedColor, "important");

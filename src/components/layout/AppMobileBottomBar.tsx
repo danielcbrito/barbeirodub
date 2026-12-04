@@ -1,4 +1,4 @@
-import { NavLink, useNavigate, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
@@ -15,6 +15,10 @@ import { useBarbershopPendingFields } from "@/hooks/useBarbershopPendingFields";
 interface AppMobileNavProps {
   basePath: string;
   barbeiroId?: string | null;
+  /** Chave da aba atualmente ativa (inicio | agenda | carteira | menu) */
+  activeTab: string;
+  /** Chamado quando o usuário toca numa aba. O pai é responsável por atualizar a URL. */
+  onTabChange: (key: string) => void;
 }
 
 const items = [
@@ -29,8 +33,7 @@ const items = [
  * pílula ativa branca com texto e ícone escuro, ícones inativos em traço branco (26px),
  * mais larga de cima para baixo (h-[72px], itens h-[56px]) e 100% minimalista e séria.
  */
-export function AppMobileBottomBar({ basePath, barbeiroId: propBarbeiroId }: AppMobileNavProps) {
-  const navigate = useNavigate();
+export function AppMobileBottomBar({ basePath, barbeiroId: propBarbeiroId, activeTab, onTabChange }: AppMobileNavProps) {
   const location = useLocation();
   const queryClient = useQueryClient();
   const [localBarbeiroId, setLocalBarbeiroId] = useState<string | null>(() => {
@@ -258,24 +261,13 @@ export function AppMobileBottomBar({ basePath, barbeiroId: propBarbeiroId }: App
         >
           {items.map(({ key, label, path, end, Icon, countKey }) => {
             const to = `${basePath}${path}`;
-            const cleanCurrent = location.pathname.replace(/\/$/, "");
-            const cleanTarget = to.replace(/\/$/, "");
-            const isItemActive =
-              key === "inicio"
-                ? cleanCurrent === cleanTarget || cleanCurrent === basePath.replace(/\/$/, "")
-                : key === "carteira"
-                ? cleanCurrent.startsWith(`${basePath}/carteira`) || cleanCurrent.startsWith(`${basePath}/financeiro`)
-                : cleanCurrent === cleanTarget || cleanCurrent.startsWith(`${cleanTarget}/`);
-
             const count = getBadgeCount(countKey);
             const hasBadge = count > 0;
+            const isItemActive = activeTab === key;
 
             return (
-              <NavLink
+              <div
                 key={key}
-                to={to}
-                end={end}
-                title={label}
                 onPointerEnter={() => prefetchTab(key)}
                 onPointerDown={() => prefetchTab(key)}
                 onClick={(e) => {
@@ -283,60 +275,52 @@ export function AppMobileBottomBar({ basePath, barbeiroId: propBarbeiroId }: App
                   if (key === "agenda") {
                     window.dispatchEvent(new CustomEvent("open-overdue-modal"));
                   }
-                  if (location.pathname !== to) {
-                    e.preventDefault();
-                    navigate(to);
-                  }
+                  onTabChange(key);
                 }}
                 className="relative flex items-center justify-center touch-manipulation select-none"
               >
-                {({ isActive: routerIsActive }) => {
-                  const active = isItemActive || routerIsActive;
-                  return (
-                    <div
+                <div
+                  className={cn(
+                    "relative flex items-center justify-center transition-all duration-300 active:scale-95 shrink-0",
+                    isItemActive
+                      ? "h-[58px] px-4 sm:px-4.5 bg-white text-[#09090b] rounded-full shadow-[0_4px_16px_rgba(0,0,0,0.16)] gap-2.5 dark:bg-white/15 dark:border dark:border-white/20 dark:text-white dark:shadow-xs"
+                      : "w-[56px] sm:w-[60px] h-[58px] rounded-full flex flex-col items-center justify-center gap-1 text-foreground/60 dark:text-white/60 hover:text-foreground dark:hover:text-white"
+                  )}
+                >
+                  <div className="relative flex items-center justify-center shrink-0">
+                    <Icon
+                      active={isItemActive}
                       className={cn(
-                        "relative flex items-center justify-center transition-all duration-300 active:scale-95 shrink-0",
-                        active
-                          ? "h-[58px] px-4 sm:px-4.5 bg-white text-[#09090b] rounded-full shadow-[0_4px_16px_rgba(0,0,0,0.16)] gap-2.5 dark:bg-white/15 dark:border dark:border-white/20 dark:text-white dark:shadow-xs"
-                          : "w-[56px] sm:w-[60px] h-[58px] rounded-full flex flex-col items-center justify-center gap-1 text-foreground/60 dark:text-white/60 hover:text-foreground dark:hover:text-white"
+                        "shrink-0 block",
+                        isItemActive
+                          ? "w-[22px] h-[22px] text-[#09090b] dark:text-white"
+                          : "w-[22px] h-[22px] text-foreground/75 dark:text-white/75"
                       )}
-                    >
-                      <div className="relative flex items-center justify-center shrink-0">
-                        <Icon
-                          active={active}
-                          className={cn(
-                            "shrink-0 block",
-                            active
-                              ? "w-[22px] h-[22px] text-[#09090b] dark:text-white"
-                              : "w-[22px] h-[22px] text-foreground/75 dark:text-white/75"
-                          )}
-                          aria-hidden="true"
-                        />
-                        {hasBadge && (
-                          <span
-                            className={cn(
-                              "absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-1 rounded-full text-[9px] font-bold flex items-center justify-center leading-none shadow-sm bg-red-500 text-white",
-                              active ? "ring-2 ring-white dark:ring-white/20" : "ring-2 ring-white/80 dark:ring-[#141416]"
-                            )}
-                            aria-label={`${count} pendências`}
-                          >
-                            {count > 99 ? "99+" : count}
-                          </span>
+                      aria-hidden="true"
+                    />
+                    {hasBadge && (
+                      <span
+                        className={cn(
+                          "absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-1 rounded-full text-[9px] font-bold flex items-center justify-center leading-none shadow-sm bg-red-500 text-white",
+                          isItemActive ? "ring-2 ring-white dark:ring-white/20" : "ring-2 ring-white/80 dark:ring-[#141416]"
                         )}
-                      </div>
-                      {active ? (
-                        <span className="text-[13px] font-semibold text-[#09090b] dark:text-white tracking-tight leading-none whitespace-nowrap">
-                          {label}
-                        </span>
-                      ) : (
-                        <span className="text-[10px] sm:text-[10.5px] font-medium tracking-tight text-foreground/60 dark:text-white/60 leading-none whitespace-nowrap">
-                          {label}
-                        </span>
-                      )}
-                    </div>
-                  );
-                }}
-              </NavLink>
+                        aria-label={`${count} pendências`}
+                      >
+                        {count > 99 ? "99+" : count}
+                      </span>
+                    )}
+                  </div>
+                  {isItemActive ? (
+                    <span className="text-[13px] font-semibold text-[#09090b] dark:text-white tracking-tight leading-none whitespace-nowrap">
+                      {label}
+                    </span>
+                  ) : (
+                    <span className="text-[10px] sm:text-[10.5px] font-medium tracking-tight text-foreground/60 dark:text-white/60 leading-none whitespace-nowrap">
+                      {label}
+                    </span>
+                  )}
+                </div>
+              </div>
             );
           })}
         </nav>

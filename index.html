@@ -20,7 +20,7 @@
 
     <!-- PWA iOS -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <meta name="apple-mobile-web-app-title" content="Barbeiros" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-touch-fullscreen" content="yes" />
@@ -81,7 +81,7 @@
         });
         if (isFinancial) {
           var appleMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
-          if (appleMeta) appleMeta.setAttribute('content', 'black-translucent');
+          if (appleMeta) appleMeta.setAttribute('content', 'black');
         }
         if (activeTheme === 'dark') document.documentElement.classList.add('dark');
         else document.documentElement.classList.add('light');

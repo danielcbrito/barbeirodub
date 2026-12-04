@@ -203,6 +203,8 @@ const Barbeiro = () => {
   const queryClient = useQueryClient();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
+  // Estado da aba ativa para navegação instantânea sem remount de componentes
+  const [activeTab, setActiveTab] = useState<"inicio" | "agenda" | "carteira" | "menu">("inicio");
   // Hidratação síncrona a partir do localStorage: se o barbeiro já entrou
   // uma vez neste dispositivo, a tela renderiza instantaneamente enquanto
   // revalidamos o contexto em background.
@@ -287,6 +289,48 @@ const Barbeiro = () => {
   useEffect(() => {
     try { sessionStorage.setItem("dub-last-barbeiro-route", location.pathname); } catch {}
   }, [location.pathname]);
+
+  // Sincroniza activeTab com a URL: ao navegar via URL (deep link, back/forward),
+  // atualiza a aba ativa para corresponder ao caminho atual.
+  useEffect(() => {
+    const path = location.pathname;
+    const base = "/barbeiro".replace(/\/$/, "");
+    if (path === base || path === `${base}/`) {
+      setActiveTab("inicio");
+    } else if (path.startsWith(`${base}/agenda`)) {
+      setActiveTab("agenda");
+    } else if (path.startsWith(`${base}/carteira`) || path.startsWith(`${base}/financeiro`)) {
+      setActiveTab("carteira");
+    } else if (path.startsWith(`${base}/perfil`)) {
+      setActiveTab("menu");
+    }
+  }, [location.pathname]);
+
+  // Navega para uma aba mantendo o componente montado (sem remount).
+  // Atualiza activeTab imediatamente e sincroniza a URL via replace para
+  // não adicionar entrada no histórico e não disparar recarregamento.
+  const navigateToTab = useCallback(
+    (tab: "inicio" | "agenda" | "carteira" | "menu") => {
+      setActiveTab(tab);
+      let path = "/barbeiro";
+      if (tab === "agenda") path = "/barbeiro/agenda";
+      else if (tab === "carteira") path = "/barbeiro/carteira";
+      else if (tab === "menu") path = "/barbeiro/perfil";
+      navigate(path, { replace: true });
+    },
+    [navigate]
+  );
+
+  // Indica se a URL atual corresponde a uma das 4 abas principais do bottom nav.
+  // Quando false, o conteúdo é uma página secundária (config, relatórios, etc.)
+  // e as abas principais devem ficar ocultas.
+  const isOnMainTab =
+    location.pathname === "/barbeiro" ||
+    location.pathname === "/barbeiro/" ||
+    location.pathname.startsWith("/barbeiro/agenda") ||
+    location.pathname.startsWith("/barbeiro/carteira") ||
+    location.pathname.startsWith("/barbeiro/financeiro") ||
+    location.pathname.startsWith("/barbeiro/perfil");
 
   // Abrir modal de pendências (1x por sessão) — igual ao TenantAdmin
   useEffect(() => {
@@ -932,39 +976,53 @@ const Barbeiro = () => {
               </div>
             )}
 
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.14, ease: "easeOut" }}
-              className="w-full"
-            >
-            <Suspense fallback={<LoadingFallback />}>
+            {isInGracePeriod ? (
               <Routes>
-                {isInGracePeriod ? (
-                  <>
-                    <Route index element={<GraceRedirect />} />
-                    <Route path="financeiro" element={
-  <FinanceMaintenanceGate isTestTenant={!!barberContext?.isTestTenant} tenantNome={tenantNome} onExit={() => navigate("/barbeiro")}>
-    <BarberFinanceiro barberContext={barberContext} />
-  </FinanceMaintenanceGate>
-} />
-                    <Route path="perfil" element={<BarberMobileProfile barberContext={barberContext} isTenantAdmin={barberContext.isTenantAdmin} />} />
-                    <Route path="*" element={<GraceRedirect />} />
-                  </>
-                ) : (
-                  <>
-                    <Route index element={<BarberDashboard barberContext={barberContext} isTenantAdmin={barberContext.isTenantAdmin} tenantNome={tenantNome || undefined} />} />
+                <Route index element={<GraceRedirect />} />
+                <Route path="financeiro" element={
+                  <FinanceMaintenanceGate isTestTenant={!!barberContext?.isTestTenant} tenantNome={tenantNome} onExit={() => navigate("/barbeiro")}>
+                    <BarberFinanceiro barberContext={barberContext} />
+                  </FinanceMaintenanceGate>
+                } />
+                <Route path="perfil" element={<BarberMobileProfile barberContext={barberContext} isTenantAdmin={barberContext.isTenantAdmin} />} />
+                <Route path="*" element={<GraceRedirect />} />
+              </Routes>
+            ) : (
+              <>
+                {/* Abas principais — mantidas sempre montadas para troca instantânea sem remount */}
+                {isOnMainTab && (
+                  <div className="w-full min-h-0">
+                    <div style={{ display: activeTab === "inicio" ? "block" : "none", width: "100%" }}>
+                      <BarberDashboard barberContext={barberContext} isTenantAdmin={barberContext.isTenantAdmin} tenantNome={tenantNome || undefined} />
+                    </div>
+                    <div style={{ display: activeTab === "agenda" ? "block" : "none", width: "100%" }}>
+                      <BarberAgenda barberContext={barberContext} />
+                    </div>
+                    <div style={{ display: activeTab === "carteira" ? "block" : "none", width: "100%" }}>
+                      {location.pathname.startsWith("/barbeiro/financeiro") ? (
+                        <FinanceMaintenanceGate isTestTenant={!!barberContext?.isTestTenant} tenantNome={tenantNome} onExit={() => navigate("/barbeiro")}>
+                          <BarberFinanceiro barberContext={barberContext} />
+                        </FinanceMaintenanceGate>
+                      ) : (
+                        <FinanceMaintenanceGate isTestTenant={!!barberContext?.isTestTenant} tenantNome={tenantNome} onExit={() => navigate("/barbeiro")}>
+                          <CarteiraPage barbeiroId={barberContext.barbeiroId} barbeiroNome={barberContext.apelido} basePath="/barbeiro" />
+                        </FinanceMaintenanceGate>
+                      )}
+                    </div>
+                    <div style={{ display: activeTab === "menu" ? "block" : "none", width: "100%" }}>
+                      <BarberMobileProfile barberContext={barberContext} isTenantAdmin={barberContext.isTenantAdmin} />
+                    </div>
+                  </div>
+                )}
+
+                {/* Rotas secundárias — só renderizam quando não está numa aba principal */}
+                {!isOnMainTab && (
+                  <Routes>
                     <Route path="confirmacoes" element={<BarberConfirmacoesPendentes barberContext={barberContext} />} />
-                    <Route path="agenda" element={<BarberAgenda barberContext={barberContext} />} />
                     <Route path="agendamento/:appointmentId" element={<AppointmentDetailsPage basePath="/barbeiro" />} />
                     <Route path="clientes" element={<Navigate to="/barbeiro/config-barbearia?screen=clientes" replace />} />
                     <Route path="servicos" element={<Navigate to="/barbeiro/config-barbearia?screen=servicos" replace />} />
                     <Route path="relatorios" element={<EstatisticasRelatorios barbeiroId={barberContext.barbeiroId} tenantId={barberContext.tenantId} basePath="/barbeiro/perfil" />} />
-                    <Route path="financeiro" element={
-  <FinanceMaintenanceGate isTestTenant={!!barberContext?.isTestTenant} tenantNome={tenantNome} onExit={() => navigate("/barbeiro")}>
-    <BarberFinanceiro barberContext={barberContext} />
-  </FinanceMaintenanceGate>
-} />
                     <Route path="horarios" element={<Navigate to="/barbeiro/config-barbearia?screen=horarios" replace />} />
                     <Route path="planos" element={<AdminPlanos tenantId={barberContext.tenantId || undefined} basePath="/barbeiro" />} />
                     <Route path="meus-planos" element={<AdminMeusPlanos basePath="/barbeiro" />} />
@@ -978,12 +1036,6 @@ const Barbeiro = () => {
                     <Route path="disparo" element={<AdminDisparo barbeiroId={barberContext.barbeiroId} tenantId={barberContext.tenantId || undefined} basePath="/barbeiro" canSelectAllClients={false} />} />
                     <Route path="meus-dados/*" element={<BarberDadosPessoais barberContext={barberContext} />} />
                     <Route path="seguranca/*" element={<BarberSeguranca />} />
-                    <Route path="perfil" element={<BarberMobileProfile barberContext={barberContext} isTenantAdmin={barberContext.isTenantAdmin} />} />
-                    <Route path="carteira" element={
-  <FinanceMaintenanceGate isTestTenant={!!barberContext?.isTestTenant} tenantNome={tenantNome} onExit={() => navigate("/barbeiro")}>
-    <CarteiraPage barbeiroId={barberContext.barbeiroId} barbeiroNome={barberContext.apelido} basePath="/barbeiro" />
-  </FinanceMaintenanceGate>
-} />
                     <Route path="configuracoes-perfil" element={<Navigate to="/barbeiro/config-barbearia" replace />} />
                     <Route path="whatsapp" element={<WhatsAppConnectionPage barbeiroId={barberContext.barbeiroId} basePath="/barbeiro" tenantNome={tenantNome} barberName={barberContext.apelido} tenantId={barberContext.tenantId} hideAgent={!barberContext.isTenantAdmin} />} />
                     <Route path="instagram" element={<InstagramConnectionPage barbeiroId={barberContext.barbeiroId} basePath="/barbeiro" tenantNome={tenantNome} barberName={barberContext.apelido} tenantId={barberContext.tenantId} />} />
@@ -996,17 +1048,16 @@ const Barbeiro = () => {
                     <Route path="configuracoes" element={<AdminConfiguracoes />} />
                     <Route path="unidades" element={<AdminUnidades basePath="/barbeiro" />} />
                     <Route path="*" element={<Navigate to="/barbeiro" replace />} />
-                  </>
+                  </Routes>
                 )}
-              </Routes>
-            </Suspense>
-            </motion.div>
+              </>
+            )}
           </div>
         </main>
 
         {/* Bottom Navigation Mobile — esconder no período de graça, configurações, horários e disparo */}
         {!isInGracePeriod && !location.pathname.includes("configuracoes-perfil") && !location.pathname.includes("horarios") && !location.pathname.includes("meus-dados") && !location.pathname.includes("seguranca") && !location.pathname.includes("clientes") && !location.pathname.includes("relatorios") && !location.pathname.includes("servicos") && !location.pathname.includes("planos") && !location.pathname.includes("cupons") && !location.pathname.includes("promocoes") && !location.pathname.includes("whatsapp") && !location.pathname.includes("instagram") && !location.pathname.includes("portfolio") && !location.pathname.includes("loja") && !location.pathname.includes("config-barbearia") && !location.pathname.includes("dados-empresa") && !location.pathname.includes("barbeiros") && !location.pathname.includes("avaliacoes") && !location.pathname.includes("configuracoes") && !location.pathname.includes("unidades") && !location.pathname.includes("agendamento") && !location.pathname.includes("disparo") && (
-          <BarberMobileNavigation barbeiroId={barberContext?.barbeiroId} />
+          <BarberMobileNavigation barbeiroId={barberContext?.barbeiroId} activeTab={activeTab} onTabChange={navigateToTab} />
         )}
         <SupportChatBubble />
       </div>
