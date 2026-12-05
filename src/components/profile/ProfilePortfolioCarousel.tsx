@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { readSyncCache, writeSyncCache } from "@/lib/syncQueryCache";
 import { toast } from "sonner";
 import { Camera, ChevronRight, Loader2, Plus, X, Image as ImageIcon } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -24,8 +25,10 @@ export function ProfilePortfolioCarousel({
   basePath = "/admin",
 }: ProfilePortfolioCarouselProps) {
   const navigate = useNavigate();
-  const [images, setImages] = useState<PortfolioImage[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = barbeiroId ? `profile-portfolio:${barbeiroId}` : null;
+  const cachedEntry = cacheKey ? readSyncCache<PortfolioImage[]>(cacheKey) : null;
+  const [images, setImages] = useState<PortfolioImage[]>(cachedEntry?.data ?? []);
+  const [loading, setLoading] = useState(!cachedEntry);
   const [uploading, setUploading] = useState(false);
   const [previewImage, setPreviewImage] = useState<PortfolioImage | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -44,7 +47,11 @@ export function ProfilePortfolioCarousel({
         .limit(12);
 
       if (!error && data) {
-        setImages(data as PortfolioImage[]);
+        const list = data as PortfolioImage[];
+        setImages(list);
+        if (cacheKey) {
+          writeSyncCache(cacheKey, list);
+        }
       }
     } catch (err) {
       console.error("Erro ao carregar fotos do portfólio:", err);

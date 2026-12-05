@@ -1,5 +1,5 @@
 // @ts-nocheck — tipos do banco desatualizados para este arquivo; comportamento em produção validado.
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { format, startOfMonth, endOfMonth, subMonths } from "date-fns";
@@ -68,6 +68,7 @@ interface BarberDashboardProps {
   basePath?: string;
   isTenantAdmin?: boolean;
   tenantNome?: string;
+  topBanner?: ReactNode;
 }
 
 function formatMoney(val: number): string {
@@ -96,6 +97,7 @@ export function BarberDashboard({
   barberContext,
   basePath = "/barbeiro",
   tenantNome,
+  topBanner,
 }: BarberDashboardProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -117,7 +119,7 @@ export function BarberDashboard({
           const parsed = parseFloat(saved);
           if (!isNaN(parsed) && parsed > 0) return parsed;
         }
-      } catch {}
+      } catch { }
     }
     return 12000;
   }, []);
@@ -152,21 +154,23 @@ export function BarberDashboard({
     if (typeof window !== "undefined") {
       const bId = barberContext?.barbeiroId;
       if (bId) {
-        const raw = localStorage.getItem(`dub:barber-profile:v1:${bId}`);
-        if (raw) {
-          try {
-            const parsed = JSON.parse(raw);
-            if (parsed?.avatarUrl) return parsed.avatarUrl;
-          } catch {}
+        for (const prefix of ["dub:barber-profile:v2:", "dub:barber-profile:v1:"]) {
+          const raw = localStorage.getItem(`${prefix}${bId}`);
+          if (raw) {
+            try {
+              const parsed = JSON.parse(raw);
+              if (parsed?.avatarUrl) return parsed.avatarUrl;
+            } catch { }
+          }
         }
       }
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && k.startsWith("dub:barber-profile:v1:")) {
+        if (k && (k.startsWith("dub:barber-profile:v2:") || k.startsWith("dub:barber-profile:v1:"))) {
           try {
             const parsed = JSON.parse(localStorage.getItem(k) || "");
             if (parsed?.avatarUrl) return parsed.avatarUrl;
-          } catch {}
+          } catch { }
         }
       }
     }
@@ -237,7 +241,7 @@ export function BarberDashboard({
       if (channel) {
         try {
           supabase.removeChannel(channel);
-        } catch {}
+        } catch { }
       }
     };
   }, [barberContext.barbeiroId, queryClient]);
@@ -344,9 +348,10 @@ export function BarberDashboard({
 
   return (
     <div
-      className="w-full max-w-5xl mx-auto px-4 sm:px-6 pb-6 space-y-4 select-none animate-fade-in"
+      className="w-full max-w-5xl mx-auto px-4 sm:px-6 space-y-4 select-none"
       style={{
-        paddingTop: "calc(env(safe-area-inset-top, 0px) + 0.25rem)",
+        paddingTop: "max(calc(var(--app-safe-top, env(safe-area-inset-top, 0px)) + 0.5rem), 0.75rem)",
+        paddingBottom: "calc(7.5rem + var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)))",
       }}
     >
       {/* ─── 1. Header Original Apple HIG: Olá Barbeiro + Barbearia / Notificação + Sino + Avatar ─── */}
@@ -389,9 +394,11 @@ export function BarberDashboard({
         </div>
       </header>
 
+      {topBanner}
+
       {/* ─── Aviso Minimalista de Mensalidade em Atraso ou Fim de Teste ─── */}
       {subscription.showOverdueWarning && (
-        <div 
+        <div
           onClick={() => navigate(`${basePath}/config-barbearia?screen=meu-plano`)}
           className="w-full p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-3 cursor-pointer hover:bg-amber-500/15 active:scale-[0.99] transition-all shadow-xs"
         >
@@ -413,7 +420,7 @@ export function BarberDashboard({
       )}
 
       {subscription.showTrialWarning && (
-        <div 
+        <div
           onClick={() => navigate(`${basePath}/config-barbearia?screen=meu-plano`)}
           className="w-full p-3 rounded-2xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-between gap-3 cursor-pointer hover:bg-blue-500/15 active:scale-[0.99] transition-all shadow-xs"
         >

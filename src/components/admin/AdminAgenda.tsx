@@ -241,7 +241,7 @@ export function AdminAgenda({ adminContext, tenantId }: AdminAgendaProps) {
   }, [isMobile]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!isTenantScope || !tenantId) {
+    if (isMobile || !isTenantScope || !tenantId) {
       setTenantBarberIds(null);
       return;
     }
@@ -356,8 +356,8 @@ export function AdminAgenda({ adminContext, tenantId }: AdminAgendaProps) {
           profile: displayName
             ? { nome: displayName, cpf: profile?.cpf || undefined }
             : profile
-            ? { nome: profile.nome, cpf: profile.cpf }
-            : null,
+              ? { nome: profile.nome, cpf: profile.cpf }
+              : null,
           servico: servico ? { nome: servico.nome, duracao_minutos: servico.duracao_minutos } : null,
           pagamentos: pagamentosMap.get(apt.id) || [],
         };
@@ -380,10 +380,12 @@ export function AdminAgenda({ adminContext, tenantId }: AdminAgendaProps) {
   }, [adminContext.barbeiroId, isTenantScope, tenantBarberIds]);
 
   useEffect(() => {
+    if (isMobile) return;
     loadServices();
-  }, []);
+  }, [isMobile]);
 
   useEffect(() => {
+    if (isMobile) return;
     if (isTenantScope && tenantBarberIds === null) return;
 
     // Hidratação instantânea do cache do dia (0ms, sem flash de lista vazia)
@@ -400,10 +402,9 @@ export function AdminAgenda({ adminContext, tenantId }: AdminAgendaProps) {
     const channelConfig = isTenantScope
       ? { event: '*' as const, schema: 'public' as const, table: 'agendamentos' as const }
       : adminContext.barbeiroId
-      ? { event: '*' as const, schema: 'public' as const, table: 'agendamentos' as const, filter: `barbeiro_id=eq.${adminContext.barbeiroId}` }
-      : { event: '*' as const, schema: 'public' as const, table: 'agendamentos' as const };
+        ? { event: '*' as const, schema: 'public' as const, table: 'agendamentos' as const, filter: `barbeiro_id=eq.${adminContext.barbeiroId}` }
+        : { event: '*' as const, schema: 'public' as const, table: 'agendamentos' as const };
 
-    if (isMobile) return;
     let channel: ReturnType<typeof supabase.channel> | null = null;
     try {
       const channelId = `admin-agenda-desktop-v3-${isTenantScope ? tenantId : (adminContext.barbeiroId || 'all')}-${Math.random().toString(36).slice(2, 9)}`;
@@ -428,11 +429,11 @@ export function AdminAgenda({ adminContext, tenantId }: AdminAgendaProps) {
       if (channel) {
         try {
           supabase.removeChannel(channel);
-        } catch {}
+        } catch { }
       }
       clearInterval(pollingInterval);
     };
-  }, [selectedDate, loadAppointments, adminContext.barbeiroId, isTenantScope, tenantBarberIds, tenantId]);
+  }, [isMobile, selectedDate, loadAppointments, adminContext.barbeiroId, isTenantScope, tenantBarberIds, tenantId]);
 
   // Check for appointments that need confirmation - ONLY for TODAY
   useEffect(() => {
@@ -444,7 +445,7 @@ export function AdminAgenda({ adminContext, tenantId }: AdminAgendaProps) {
       todaysAppointments.forEach(apt => {
         if (!apt || !apt.hora) return;
         if (apt.status === 'completed' || apt.status === 'cancelled_by_admin' ||
-            apt.status === 'cancelled_by_user' || apt.status === 'no_show') return;
+          apt.status === 'cancelled_by_user' || apt.status === 'no_show') return;
 
         const [hours, minutes] = (apt.hora || "00:00").split(':').map(Number);
         const aptStart = new Date(now);

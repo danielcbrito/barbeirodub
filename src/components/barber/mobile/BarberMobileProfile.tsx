@@ -320,12 +320,12 @@ export function BarberMobileProfile({
     <>
       <div
         className="min-h-[var(--app-height,100dvh)] bg-background text-foreground"
-        style={{ paddingBottom: "calc(5.75rem + var(--app-safe-bottom, 8px) + env(safe-area-inset-bottom, 0px))" }}
+        style={{ paddingBottom: "calc(6.75rem + var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)))" }}
       >
         {/* ═══ BANNER FINO NO TOPO (edge-to-edge, sob a status bar) ═══ */}
         <div className="relative isolate bg-background">
           <div
-            className="relative w-full overflow-hidden bg-muted pointer-events-none"
+            className="relative w-full overflow-hidden bg-secondary/40 border-b border-border/20 pointer-events-none"
             style={{ height: "calc(6.5rem + var(--app-safe-top, env(safe-area-inset-top, 0px)))" }}
           >
             {bannerUrl ? (
@@ -337,9 +337,8 @@ export function BarberMobileProfile({
                 draggable={false}
               />
             ) : (
-              <div className="w-full h-full bg-gradient-to-br from-muted via-muted/70 to-background pointer-events-none" />
+              <div className="w-full h-full bg-secondary/65 dark:bg-[#17171B] pointer-events-none" />
             )}
-            <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-black/5 to-background pointer-events-none" />
           </div>
 
           {/* Botão trocar banner — apenas exibido se for admin da barbearia */}
@@ -347,7 +346,7 @@ export function BarberMobileProfile({
             <button
               onClick={() => bannerInputRef.current?.click()}
               disabled={uploadingBanner}
-              className="absolute right-3 z-10 h-8 px-2.5 rounded-lg bg-black/40 backdrop-blur-sm flex items-center gap-1.5 text-white/90 hover:bg-black/60 active:scale-95 transition-all"
+              className="absolute right-3 z-10 h-8 px-2.5 rounded-lg bg-black/65 flex items-center gap-1.5 text-white hover:bg-black/80 active:scale-95 transition-[background-color,transform]"
               style={{ top: "calc(var(--app-safe-top, env(safe-area-inset-top, 0px)) + 12px)" }}
               aria-label="Alterar banner"
             >

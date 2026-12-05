@@ -170,14 +170,16 @@ export function BarberAgenda({ barberContext }: BarberAgendaProps) {
   const innerRef = useRef<HTMLDivElement>(null);
   const isInitialScrollDone = useRef(false);
 
-  /* ── TanStack Query: dados da agenda ── */
+  /* ── TanStack Query: dados da agenda (desativado no mobile, pois AdminMobileAgenda faz a carga) ── */
   const { data: appointments = [], isLoading: loading } = useBarberAgenda(
     barberContext.barbeiroId,
-    selectedDate
+    selectedDate,
+    { enabled: !isMobile }
   );
 
-  /* ── Prefetch dos dias adjacentes ao trocar data ── */
+  /* ── Prefetch dos dias adjacentes ao trocar data (somente desktop) ── */
   useEffect(() => {
+    if (isMobile) return;
     const bId = barberContext.barbeiroId;
     if (!bId) return;
 
@@ -201,7 +203,7 @@ export function BarberAgenda({ barberContext }: BarberAgendaProps) {
         staleTime: STALE_TIMES.AGENDA_DIA,
       }),
     ]);
-  }, [selectedDate, barberContext.barbeiroId, queryClient]);
+  }, [isMobile, selectedDate, barberContext.barbeiroId, queryClient]);
 
   /** Invalida o cache da agenda (usado por Realtime e callbacks de mutations) */
   const invalidateAgenda = useCallback(() => {
@@ -239,7 +241,7 @@ export function BarberAgenda({ barberContext }: BarberAgendaProps) {
       if (channel) {
         try {
           supabase.removeChannel(channel);
-        } catch {}
+        } catch { }
       }
     };
   }, [barberContext.barbeiroId, invalidateAgenda, isMobile]);
@@ -293,7 +295,7 @@ export function BarberAgenda({ barberContext }: BarberAgendaProps) {
       todaysAppointments.forEach(apt => {
         if (!apt || !apt.hora) return;
         if (apt.status === "completed" || apt.status === "cancelled_by_admin" ||
-            apt.status === "cancelled_by_user" || apt.status === "no_show") return;
+          apt.status === "cancelled_by_user" || apt.status === "no_show") return;
 
         const [hours, minutes] = (apt.hora || "00:00").split(":").map(Number);
         const aptStart = new Date(now);
@@ -348,10 +350,10 @@ export function BarberAgenda({ barberContext }: BarberAgendaProps) {
         (prev: any) =>
           Array.isArray(prev)
             ? prev.map((apt: any) =>
-                idsToComplete.includes(apt.id)
-                  ? { ...apt, status: "completed", barbeiro_confirmou: true }
-                  : apt
-              )
+              idsToComplete.includes(apt.id)
+                ? { ...apt, status: "completed", barbeiro_confirmou: true }
+                : apt
+            )
             : prev
       );
 

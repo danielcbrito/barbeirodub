@@ -69,8 +69,9 @@ export function useBarbershopPendingFields(
 
   const { data, isLoading, refetch } = useQuery({
     queryKey,
-    staleTime: 10_000,
-    refetchOnWindowFocus: true,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
     queryFn: async (): Promise<BarbershopFieldsData> => {
       const resolved: BarbershopFieldsData = {
         nome: "",

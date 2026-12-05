@@ -1,4 +1,4 @@
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
@@ -9,16 +9,17 @@ import { fetchAgendaDia } from "@/lib/fetchers/agendaFetchers";
 import { fetchBarberDashboard } from "@/hooks/useBarberDashboard";
 import { useMonthAppointmentsCount } from "@/hooks/useMonthAppointmentsCount";
 import { supabase } from "@/integrations/supabase/client";
-import { readSyncCache } from "@/lib/syncQueryCache";
 import { useBarbershopPendingFields } from "@/hooks/useBarbershopPendingFields";
+
+export type BottomNavTabKey = "inicio" | "agenda" | "carteira" | "menu";
 
 interface AppMobileNavProps {
   basePath: string;
   barbeiroId?: string | null;
   /** Chave da aba atualmente ativa (inicio | agenda | carteira | menu) */
-  activeTab: string;
+  activeTab?: BottomNavTabKey | string;
   /** Chamado quando o usuário toca numa aba. O pai é responsável por atualizar a URL. */
-  onTabChange: (key: string) => void;
+  onTabChange?: (key: BottomNavTabKey) => void;
 }
 
 const items = [
@@ -33,8 +34,14 @@ const items = [
  * pílula ativa branca com texto e ícone escuro, ícones inativos em traço branco (26px),
  * mais larga de cima para baixo (h-[72px], itens h-[56px]) e 100% minimalista e séria.
  */
-export function AppMobileBottomBar({ basePath, barbeiroId: propBarbeiroId, activeTab, onTabChange }: AppMobileNavProps) {
+export function AppMobileBottomBar({
+  basePath,
+  barbeiroId: propBarbeiroId,
+  activeTab: propActiveTab,
+  onTabChange,
+}: AppMobileNavProps) {
   const location = useLocation();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [localBarbeiroId, setLocalBarbeiroId] = useState<string | null>(() => {
     return propBarbeiroId || (typeof window !== "undefined" ? localStorage.getItem("barbeiroId") : null);
@@ -90,7 +97,9 @@ export function AppMobileBottomBar({ basePath, barbeiroId: propBarbeiroId, activ
   // Contagem de confirmações/pendências financeiras para a aba "Financeiro"
   const { data: finPendingCount = 0 } = useQuery({
     queryKey: ["bottom-nav-fin-pending", barbeiroId, basePath],
-    staleTime: 30_000,
+    staleTime: 60_000,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
     queryFn: async () => {
       try {
         let q = supabase
@@ -112,7 +121,10 @@ export function AppMobileBottomBar({ basePath, barbeiroId: propBarbeiroId, activ
   // Contagem de itens pendentes de configuração para a aba "Menu" (Mais)
   const { data: menuPendingCount = 0 } = useQuery({
     queryKey: ["bottom-nav-menu-pending", barbeiroId],
+    enabled: Boolean(barbeiroId),
     staleTime: 60_000,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
     queryFn: async () => {
       try {
         // 1. Verifica no localStorage por qualquer cache síncrono do setup completion do barbeiro
@@ -245,82 +257,119 @@ export function AppMobileBottomBar({ basePath, barbeiroId: propBarbeiroId, activ
     }
   };
 
+  const normalizedBase = basePath.replace(/\/$/, "");
+  const resolvedActiveTab: BottomNavTabKey = (() => {
+    if (propActiveTab === "inicio" || propActiveTab === "agenda" || propActiveTab === "carteira" || propActiveTab === "menu") {
+      return propActiveTab;
+    }
+    const p = location.pathname;
+    if (p.startsWith(`${normalizedBase}/agenda`)) return "agenda";
+    if (p.startsWith(`${normalizedBase}/carteira`) || p.startsWith(`${normalizedBase}/financeiro`)) return "carteira";
+    if (p.startsWith(`${normalizedBase}/perfil`)) return "menu";
+    return "inicio";
+  })();
+
+  const handleSelectTab = (key: BottomNavTabKey, path: string) => {
+    if (onTabChange) {
+      onTabChange(key);
+      return;
+    }
+    navigate(`${normalizedBase}${path}`, { replace: true });
+  };
+
   return (
     <div
       className={cn(
-        "fixed left-1/2 -translate-x-1/2 z-[60] pointer-events-none flex justify-center items-center w-full px-3 transition-all duration-200",
+        "fixed left-1/2 -translate-x-1/2 z-[60] pointer-events-none flex justify-center items-center w-full px-3 transition-[opacity,transform] duration-200",
         isKeyboardOpen ? "opacity-0 translate-y-16 pointer-events-none" : "opacity-100 translate-y-0"
       )}
       style={{
-        bottom: "calc(0.75rem + var(--app-safe-bottom, 8px))",
+        bottom: "var(--app-dock-bottom, max(calc(env(safe-area-inset-bottom, 0px) * 0.65), 10px))",
       }}
     >
         <nav
           aria-label="Navegação do aplicativo"
-          className="pointer-events-auto flex items-center justify-between p-2 sm:p-2.5 h-[76px] rounded-full border border-black/[0.08] dark:border-white/15 shadow-[0_14px_40px_rgba(0,0,0,0.12),inset_0_1px_1px_rgba(255,255,255,0.6)] dark:shadow-[0_16px_44px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.18)] w-[calc(100%-1rem)] max-w-[460px] transition-all duration-300 bg-white/75 dark:bg-[#121216]/65 backdrop-blur-3xl backdrop-saturate-[190%]"
+          role="tablist"
+          className="pointer-events-auto flex items-center justify-between p-2 sm:p-2.5 h-[76px] rounded-full border border-black/[0.08] dark:border-white/15 shadow-[0_12px_36px_rgba(0,0,0,0.12),inset_0_1px_1px_rgba(255,255,255,0.65)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.16)] w-[calc(100%-1rem)] max-w-[460px] transition-transform duration-200 bg-white/92 dark:bg-[#141418]/90 backdrop-blur-lg transform-gpu"
         >
-          {items.map(({ key, label, path, end, Icon, countKey }) => {
-            const to = `${basePath}${path}`;
+          {items.map(({ key, label, path, Icon, countKey }) => {
+            const tabKey = key as BottomNavTabKey;
             const count = getBadgeCount(countKey);
             const hasBadge = count > 0;
-            const isItemActive = activeTab === key;
+            const isItemActive = resolvedActiveTab === tabKey;
+            const isExactTabPath =
+              path === ""
+                ? location.pathname === normalizedBase || location.pathname === `${normalizedBase}/`
+                : location.pathname.startsWith(`${normalizedBase}${path}`);
 
             return (
-              <div
+              <button
                 key={key}
+                type="button"
+                role="tab"
+                aria-selected={isItemActive}
+                aria-label={label}
                 onPointerEnter={() => prefetchTab(key)}
                 onPointerDown={() => prefetchTab(key)}
-                onClick={(e) => {
+                onClick={() => {
                   prefetchTab(key);
+                  if (isItemActive && isExactTabPath) {
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                    const scrollEl = document.querySelector("[data-agenda-scroll]") as HTMLElement | null;
+                    if (scrollEl) {
+                      scrollEl.scrollTo({ top: 0, behavior: "smooth" });
+                    }
+                    return;
+                  }
                   if (key === "agenda") {
                     window.dispatchEvent(new CustomEvent("open-overdue-modal"));
                   }
-                  onTabChange(key);
+                  handleSelectTab(tabKey, path);
                 }}
-                className="relative flex items-center justify-center touch-manipulation select-none"
+                style={{
+                  WebkitTouchCallout: "none",
+                  WebkitTapHighlightColor: "transparent",
+                }}
+                className={cn(
+                  "relative flex items-center justify-center touch-manipulation select-none transition-[background-color,transform] duration-150 active:scale-95 shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+                  isItemActive
+                    ? "h-[58px] px-4 sm:px-4.5 bg-white text-[#09090b] rounded-full shadow-[0_4px_14px_rgba(0,0,0,0.14)] gap-2.5 dark:bg-white/15 dark:border dark:border-white/20 dark:text-white dark:shadow-xs"
+                    : "w-[56px] sm:w-[60px] h-[58px] rounded-full flex-col gap-1 text-foreground/60 dark:text-white/60 hover:text-foreground dark:hover:text-white"
+                )}
               >
-                <div
-                  className={cn(
-                    "relative flex items-center justify-center transition-all duration-300 active:scale-95 shrink-0",
-                    isItemActive
-                      ? "h-[58px] px-4 sm:px-4.5 bg-white text-[#09090b] rounded-full shadow-[0_4px_16px_rgba(0,0,0,0.16)] gap-2.5 dark:bg-white/15 dark:border dark:border-white/20 dark:text-white dark:shadow-xs"
-                      : "w-[56px] sm:w-[60px] h-[58px] rounded-full flex flex-col items-center justify-center gap-1 text-foreground/60 dark:text-white/60 hover:text-foreground dark:hover:text-white"
-                  )}
-                >
-                  <div className="relative flex items-center justify-center shrink-0">
-                    <Icon
-                      active={isItemActive}
-                      className={cn(
-                        "shrink-0 block",
-                        isItemActive
-                          ? "w-[22px] h-[22px] text-[#09090b] dark:text-white"
-                          : "w-[22px] h-[22px] text-foreground/75 dark:text-white/75"
-                      )}
-                      aria-hidden="true"
-                    />
-                    {hasBadge && (
-                      <span
-                        className={cn(
-                          "absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-1 rounded-full text-[9px] font-bold flex items-center justify-center leading-none shadow-sm bg-red-500 text-white",
-                          isItemActive ? "ring-2 ring-white dark:ring-white/20" : "ring-2 ring-white/80 dark:ring-[#141416]"
-                        )}
-                        aria-label={`${count} pendências`}
-                      >
-                        {count > 99 ? "99+" : count}
-                      </span>
+                <div className="relative flex items-center justify-center shrink-0">
+                  <Icon
+                    active={isItemActive}
+                    className={cn(
+                      "shrink-0 block",
+                      isItemActive
+                        ? "w-[22px] h-[22px] text-[#09090b] dark:text-white"
+                        : "w-[22px] h-[22px] text-foreground/75 dark:text-white/75"
                     )}
-                  </div>
-                  {isItemActive ? (
-                    <span className="text-[13px] font-semibold text-[#09090b] dark:text-white tracking-tight leading-none whitespace-nowrap">
-                      {label}
-                    </span>
-                  ) : (
-                    <span className="text-[10px] sm:text-[10.5px] font-medium tracking-tight text-foreground/60 dark:text-white/60 leading-none whitespace-nowrap">
-                      {label}
+                    aria-hidden="true"
+                  />
+                  {hasBadge && (
+                    <span
+                      className={cn(
+                        "absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-1 rounded-full text-[9px] font-bold flex items-center justify-center leading-none shadow-sm bg-red-500 text-white",
+                        isItemActive ? "ring-2 ring-white dark:ring-white/20" : "ring-2 ring-white/80 dark:ring-[#141416]"
+                      )}
+                      aria-label={`${count} pendências`}
+                    >
+                      {count > 99 ? "99+" : count}
                     </span>
                   )}
                 </div>
-              </div>
+                {isItemActive ? (
+                  <span className="text-[13px] font-semibold text-[#09090b] dark:text-white tracking-tight leading-none whitespace-nowrap">
+                    {label}
+                  </span>
+                ) : (
+                  <span className="text-[10px] sm:text-[10.5px] font-medium tracking-tight text-foreground/60 dark:text-white/60 leading-none whitespace-nowrap">
+                    {label}
+                  </span>
+                )}
+              </button>
             );
           })}
         </nav>

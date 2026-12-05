@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { Check, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { invokeAuthenticatedFunction } from "@/lib/invokeAuthenticatedFunction";
 import { openMercadoPagoAuthorization } from "@/lib/mercadoPagoAuthorization";
+import { readSyncCache, writeSyncCache } from "@/lib/syncQueryCache";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -37,7 +38,11 @@ export function useDisconnectMercadoPago() { return useContext(DisconnectMpConte
 
 /** Finanças só abre depois que o barbeiro cria a conta dele. A conta principal existente do Túlio passa direto. */
 export function OwnAccountGate({ barbeiroId, onBack, children }: { barbeiroId: string; onBack?: () => void; children: ReactNode }) {
-  const [acc, setAcc] = useState<Acc | null | undefined>(undefined);
+  const accountCacheKey = `own-account:${barbeiroId}`;
+  const [acc, setAcc] = useState<Acc | null | undefined>(() => {
+    const cached = readSyncCache<Acc | null>(accountCacheKey);
+    return cached !== null ? cached.data : undefined;
+  });
   const [busy, setBusy] = useState(false);
   const [choice, setChoice] = useState<"mp" | "woovi" | null>(null);
   const [reselect, setReselect] = useState(false);
@@ -76,9 +81,11 @@ export function OwnAccountGate({ barbeiroId, onBack, children }: { barbeiroId: s
       ]);
       if (!alive) return;
       if (account) {
-        setAcc(account as Acc);
+        const nextAcc = account as Acc;
+        setAcc(nextAcc);
+        writeSyncCache(accountCacheKey, nextAcc);
       } else if (barber?.user_id) {
-        setAcc({
+        const nextAcc: Acc = {
           id: null,
           user_id: barber.user_id,
           tenant_id: barber.tenant_id,
@@ -91,7 +98,9 @@ export function OwnAccountGate({ barbeiroId, onBack, children }: { barbeiroId: s
           provider: "woovi",
           status: "draft",
           status_message: null,
-        });
+        };
+        setAcc(nextAcc);
+        writeSyncCache(accountCacheKey, nextAcc);
       } else {
         setAcc(null);
       }

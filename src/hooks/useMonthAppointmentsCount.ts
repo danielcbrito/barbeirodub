@@ -48,10 +48,9 @@ export function useMonthAppointmentsCount(barbeiroId?: string | null) {
 
   return useQuery({
     queryKey: ["day-appointments-count", barbeiroId ?? "resolved", today],
-    staleTime: 5_000,
-    refetchOnWindowFocus: true,
-    refetchOnMount: true,
-    refetchInterval: 15_000,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
     initialData: cached?.data,
     initialDataUpdatedAt: cached?.updatedAt,
     queryFn: async () => {

@@ -52,6 +52,7 @@ import { PendingAppointmentsModal } from "@/components/barber/PendingAppointment
 import { useTenantSubscription } from "@/hooks/useTenantSubscription";
 import { BarbershopSetupFullScreenModal } from "@/components/shared/BarbershopSetupFullScreenModal";
 import { canAutoOpenSetupModal, recordSetupModalDismissal } from "@/lib/modalFrequency";
+import { useIsTabActive } from "@/contexts/TabVisibilityContext";
 
 /* ─────────────────────────────────────────────
  * AdminDashboard — Nova Tela Inicial Comercial de Gestão
@@ -102,13 +103,15 @@ export function AdminDashboard({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
+  const isTabActive = useIsTabActive();
   const { barbeiroId: adminBarbeiroId } = useAdminBarbeiroId(adminContext.userId);
   const effectiveBarbeiroId = adminContext.barbeiroId || adminBarbeiroId;
-  const overdueState = useOverdueAppointments(effectiveBarbeiroId);
+  const overdueState = useOverdueAppointments(effectiveBarbeiroId, { enabled: isTabActive });
   const subscription = useTenantSubscription(adminContext.tenantId || tenantId || null);
 
   const scopeKey = `admin-dashboard:${adminContext.barbeiroId || tenantId || "global"}`;
   const cachedDash = readSyncCache<DashboardData>(scopeKey);
+  const lastLoadedAtRef = useRef<number>(cachedDash?.updatedAt ?? 0);
   const [data, setData] = useState<DashboardData>(() => cachedDash?.data ?? {
     todayCount: 0,
     yesterdayCount: 0,
@@ -138,7 +141,7 @@ export function AdminDashboard({
           const parsed = parseFloat(saved);
           if (!isNaN(parsed) && parsed > 0) return parsed;
         }
-      } catch {}
+      } catch { }
     }
     return 12000;
   }, []);
@@ -211,11 +214,11 @@ export function AdminDashboard({
     if (typeof window !== "undefined") {
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && k.startsWith("dub:barber-profile:v1:")) {
+        if (k && (k.startsWith("dub:barber-profile:v2:") || k.startsWith("dub:barber-profile:v1:"))) {
           try {
             const parsed = JSON.parse(localStorage.getItem(k) || "");
             if (parsed?.avatarUrl) return parsed.avatarUrl;
-          } catch {}
+          } catch { }
         }
       }
     }
@@ -258,6 +261,7 @@ export function AdminDashboard({
 
   // Carregamento de dados principal
   const loadData = async () => {
+    lastLoadedAtRef.current = Date.now();
     try {
       const { data: fast, error } = await supabase.rpc("get_admin_dashboard_fast", {
         p_barbeiro_id: adminContext.barbeiroId,
@@ -273,28 +277,28 @@ export function AdminDashboard({
         pendingCount: Number(raw.pendingCount) || 0,
         nextAppointment: raw.nextAppointment
           ? {
-              id: raw.nextAppointment.id ? String(raw.nextAppointment.id) : undefined,
-              hora: String(raw.nextAppointment.hora ?? ""),
-              clientName: String(raw.nextAppointment.clientName ?? "Cliente"),
-              serviceName: String(raw.nextAppointment.serviceName ?? "Serviço"),
-              status: String(raw.nextAppointment.status ?? "confirmed"),
-              duracao: Number(raw.nextAppointment.duracao) || 30,
-              preco: Number(raw.nextAppointment.preco) || 0,
-              payment_method: raw.nextAppointment.payment_method ?? null,
-              tipo_agendamento: raw.nextAppointment.tipo_agendamento ?? null,
-              is_free: Boolean(raw.nextAppointment.is_free),
-              barbeiro_confirmou: raw.nextAppointment.barbeiro_confirmou ?? null,
-              observacoes: raw.nextAppointment.observacoes ?? null,
-              avatarUrl: raw.nextAppointment.avatarUrl ?? null,
-              isBlinking: (() => {
-                const [h, m] = String(raw.nextAppointment.hora ?? "").split(":").map(Number);
-                const sMin = (h || 0) * 60 + (m || 0);
-                const dur = Number(raw.nextAppointment.duracao) || 30;
-                const now = new Date();
-                const nowMin = now.getHours() * 60 + now.getMinutes();
-                return nowMin >= (sMin - 5) && nowMin < (sMin + dur);
-              })(),
-            }
+            id: raw.nextAppointment.id ? String(raw.nextAppointment.id) : undefined,
+            hora: String(raw.nextAppointment.hora ?? ""),
+            clientName: String(raw.nextAppointment.clientName ?? "Cliente"),
+            serviceName: String(raw.nextAppointment.serviceName ?? "Serviço"),
+            status: String(raw.nextAppointment.status ?? "confirmed"),
+            duracao: Number(raw.nextAppointment.duracao) || 30,
+            preco: Number(raw.nextAppointment.preco) || 0,
+            payment_method: raw.nextAppointment.payment_method ?? null,
+            tipo_agendamento: raw.nextAppointment.tipo_agendamento ?? null,
+            is_free: Boolean(raw.nextAppointment.is_free),
+            barbeiro_confirmou: raw.nextAppointment.barbeiro_confirmou ?? null,
+            observacoes: raw.nextAppointment.observacoes ?? null,
+            avatarUrl: raw.nextAppointment.avatarUrl ?? null,
+            isBlinking: (() => {
+              const [h, m] = String(raw.nextAppointment.hora ?? "").split(":").map(Number);
+              const sMin = (h || 0) * 60 + (m || 0);
+              const dur = Number(raw.nextAppointment.duracao) || 30;
+              const now = new Date();
+              const nowMin = now.getHours() * 60 + now.getMinutes();
+              return nowMin >= (sMin - 5) && nowMin < (sMin + dur);
+            })(),
+          }
           : null,
         monthRevenue: Number(raw.monthRevenue) || 0,
         lastMonthRevenue: Number(raw.lastMonthRevenue) || 0,
@@ -382,8 +386,11 @@ export function AdminDashboard({
   };
 
   useEffect(() => {
+    if (!isTabActive) return;
     if (!adminContext.isAdmin && tenantId && tenantBarberIds === null) return;
-    loadData();
+    if (Date.now() - lastLoadedAtRef.current > 30_000) {
+      loadData();
+    }
 
     const channelConfig = adminContext.barbeiroId
       ? { event: "*" as const, schema: "public" as const, table: "agendamentos", filter: `barbeiro_id=eq.${adminContext.barbeiroId}` }
@@ -404,10 +411,10 @@ export function AdminDashboard({
       if (channel) {
         try {
           supabase.removeChannel(channel);
-        } catch {}
+        } catch { }
       }
     };
-  }, [adminContext.barbeiroId, adminContext.isAdmin, tenantId, tenantBarberIds]);
+  }, [isTabActive, adminContext.barbeiroId, adminContext.isAdmin, tenantId, tenantBarberIds]);
 
   // ═══════════════════════════════════════════════════════
   // CÁLCULO ESTRATÉGICO DOS 6 MESES E GRÁFICO SPLINE (ESTILO RELATÓRIOS)
@@ -511,9 +518,10 @@ export function AdminDashboard({
 
   return (
     <div
-      className="w-full max-w-5xl mx-auto px-4 sm:px-6 pb-32 space-y-4 select-none animate-fade-in"
+      className="w-full max-w-5xl mx-auto px-4 sm:px-6 space-y-4 select-none"
       style={{
-        paddingTop: "max(calc(env(safe-area-inset-top, 0px) + 0.5rem), 0.75rem)",
+        paddingTop: "max(calc(var(--app-safe-top, env(safe-area-inset-top, 0px)) + 0.5rem), 0.75rem)",
+        paddingBottom: "calc(7.5rem + var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)))",
       }}
     >
       {/* ─── 1. Header Original Apple HIG: Olá Admin + Barbearia / Sino + Avatar ─── */}
@@ -558,7 +566,7 @@ export function AdminDashboard({
 
       {/* ─── Aviso Minimalista de Mensalidade em Atraso ou Fim de Teste ─── */}
       {subscription.showOverdueWarning && (
-        <div 
+        <div
           onClick={() => navigate(`${basePath}/config-barbearia?screen=meu-plano`)}
           className="w-full p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-3 cursor-pointer hover:bg-amber-500/15 active:scale-[0.99] transition-all shadow-xs"
         >
@@ -580,7 +588,7 @@ export function AdminDashboard({
       )}
 
       {subscription.showTrialWarning && (
-        <div 
+        <div
           onClick={() => navigate(`${basePath}/config-barbearia?screen=meu-plano`)}
           className="w-full p-3 rounded-2xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-between gap-3 cursor-pointer hover:bg-blue-500/15 active:scale-[0.99] transition-all shadow-xs"
         >

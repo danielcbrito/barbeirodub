@@ -70,53 +70,65 @@ const platformClass = isIOS
 document.documentElement.classList.add(platformClass);
 document.documentElement.dataset.platform = platformClass;
 
+let lastLayoutHeight = -1;
+let lastVisualHeight = -1;
+let lastKeyboardOffset = -1;
+let safeStaticInitialized = false;
+
 const syncViewportVars = () => {
   const root = document.documentElement;
+  const innerH = window.innerHeight || document.documentElement.clientHeight || 0;
+  const screenH = window.screen?.height || innerH;
+  const isPortrait = window.innerWidth <= screenH;
   const layoutHeight =
-    (isIOS && isStandalone
-      ? (window.screen?.height || window.innerHeight)
-      : window.innerHeight) ||
-    document.documentElement.clientHeight ||
-    0;
-  const visualHeight = window.visualViewport?.height || layoutHeight;
+    (isIOS && isStandalone && isPortrait
+      ? Math.max(innerH, screenH)
+      : innerH) || 0;
+  const visualHeight = Math.round(window.visualViewport?.height || layoutHeight);
   const keyboardOffset = Math.max(0, layoutHeight - visualHeight);
 
-  root.style.setProperty("--sat", `env(safe-area-inset-top, 0px)`);
-  root.style.setProperty("--sar", `env(safe-area-inset-right, 0px)`);
-  root.style.setProperty("--sab", `env(safe-area-inset-bottom, 0px)`);
-  root.style.setProperty("--sal", `env(safe-area-inset-left, 0px)`);
-  root.style.setProperty("--app-safe-top", "var(--sat)");
-  root.style.setProperty("--app-safe-right", "var(--sar)");
-  root.style.setProperty("--app-safe-left", "var(--sal)");
-  root.style.setProperty("--app-bottom-nav-bleed", "0px");
-  root.style.setProperty("--app-bottom-nav-offset", "0px");
+  if (!safeStaticInitialized) {
+    safeStaticInitialized = true;
+    root.style.setProperty("--sat", `env(safe-area-inset-top, 0px)`);
+    root.style.setProperty("--sar", `env(safe-area-inset-right, 0px)`);
+    root.style.setProperty("--sab", `env(safe-area-inset-bottom, 0px)`);
+    root.style.setProperty("--sal", `env(safe-area-inset-left, 0px)`);
+    root.style.setProperty("--app-safe-top", "var(--sat)");
+    root.style.setProperty("--app-safe-right", "var(--sar)");
+    root.style.setProperty("--app-safe-left", "var(--sal)");
+    root.style.setProperty("--app-bottom-nav-bleed", "0px");
+    root.style.setProperty("--app-bottom-nav-offset", "0px");
 
-  // --app-safe-bottom = espaço para controles inferiores
-  // No iPhone agora usamos a mesma altura compacta e elegante do Android (8px),
-  // eliminando o vão excessivo de 34px que empurrava e espremia o app para cima no iOS.
-  let safeBottom: string;
-  if (isIOS && isStandalone) {
-    safeBottom = "8px";
-  } else if (isIOS) {
-    safeBottom = "8px";
-  } else if (isAndroid && isStandalone) {
-    safeBottom = "max(env(safe-area-inset-bottom, 0px), 8px)";
-  } else if (isAndroid) {
-    safeBottom = "max(env(safe-area-inset-bottom, 0px), 8px)";
-  } else {
-    safeBottom = "8px";
+    // --app-safe-bottom: respeita o Home Indicator real do iPhone em modais/sheets/rodapés
+    // enquanto --app-dock-bottom mantém a barra flutuante compacta e proporcional.
+    const safeBottom = "max(env(safe-area-inset-bottom, 0px), 8px)";
+    const dockBottom = isIOS
+      ? "max(calc(env(safe-area-inset-bottom, 0px) * 0.65), 10px)"
+      : "max(env(safe-area-inset-bottom, 0px), 10px)";
+    root.style.setProperty("--app-safe-bottom", safeBottom);
+    root.style.setProperty("--app-dock-bottom", dockBottom);
   }
-  root.style.setProperty("--app-safe-bottom", safeBottom);
 
-  root.style.setProperty("--vh", `${layoutHeight * 0.01}px`);
-  root.style.setProperty("--app-height", `${layoutHeight}px`);
-  root.style.setProperty("--kb-viewport-height", `${visualHeight}px`);
-  root.style.setProperty("--kb-offset", `${keyboardOffset}px`);
+  if (layoutHeight !== lastLayoutHeight) {
+    lastLayoutHeight = layoutHeight;
+    root.style.setProperty("--vh", `${layoutHeight * 0.01}px`);
+    root.style.setProperty("--app-height", `${layoutHeight}px`);
+  }
+  if (visualHeight !== lastVisualHeight) {
+    lastVisualHeight = visualHeight;
+    root.style.setProperty("--kb-viewport-height", `${visualHeight}px`);
+  }
+  if (keyboardOffset !== lastKeyboardOffset) {
+    lastKeyboardOffset = keyboardOffset;
+    root.style.setProperty("--kb-offset", `${keyboardOffset}px`);
+  }
 
   if (keyboardOffset > 140) {
-    root.classList.add("keyboard-open");
-    root.style.setProperty("--kb-state", "open");
-  } else {
+    if (!root.classList.contains("keyboard-open")) {
+      root.classList.add("keyboard-open");
+      root.style.setProperty("--kb-state", "open");
+    }
+  } else if (root.classList.contains("keyboard-open")) {
     root.classList.remove("keyboard-open");
     root.style.setProperty("--kb-state", "closed");
   }
@@ -142,18 +154,21 @@ const scrollActiveInputIntoView = (el?: Element | null) => {
   }
 };
 
+let viewportSyncRaf: number | null = null;
 const scheduleViewportSync = () => {
   syncViewportVars();
-  requestAnimationFrame(syncViewportVars);
-  window.setTimeout(syncViewportVars, 250);
-  window.setTimeout(syncViewportVars, 800);
+  if (viewportSyncRaf !== null) cancelAnimationFrame(viewportSyncRaf);
+  viewportSyncRaf = requestAnimationFrame(() => {
+    viewportSyncRaf = null;
+    syncViewportVars();
+  });
 };
 
 scheduleViewportSync();
-window.addEventListener("resize", scheduleViewportSync);
-window.addEventListener("orientationchange", scheduleViewportSync);
-window.addEventListener("pageshow", scheduleViewportSync);
-window.addEventListener("focus", scheduleViewportSync);
+window.addEventListener("resize", scheduleViewportSync, { passive: true });
+window.addEventListener("orientationchange", scheduleViewportSync, { passive: true });
+window.addEventListener("pageshow", scheduleViewportSync, { passive: true });
+window.addEventListener("focus", scheduleViewportSync, { passive: true });
 document.addEventListener("visibilitychange", scheduleViewportSync);
 document.addEventListener("fullscreenchange", scheduleViewportSync);
 
@@ -172,24 +187,17 @@ if (window.visualViewport) {
       window.setTimeout(() => scrollActiveInputIntoView(active), 120);
     }
   });
-  window.visualViewport.addEventListener("scroll", scheduleViewportSync);
 }
 
 // Mantém o background inline de <html>/<body> em sincronia com o tema ativo.
-// O boot script em index.html define uma cor inicial no primeiro paint; sem esta
-// sincronia, alternar entre claro/escuro deixa uma faixa branca visível abaixo
-// da bottom nav (áreas do safe-area/home indicator) porque o inline style antigo
-// permanece.
 const syncThemeBackground = () => {
   const isDark = document.documentElement.classList.contains("dark");
   const color = isDark ? DARK_APP_BACKGROUND : LIGHT_APP_BACKGROUND;
   document.documentElement.style.backgroundColor = color;
   if (document.body) document.body.style.backgroundColor = color;
+  const rootEl = document.getElementById("root");
+  if (rootEl) rootEl.style.backgroundColor = color;
 
-  const path = typeof window !== "undefined" ? window.location.pathname : "";
-  if (path.includes("carteira") || path.includes("financeiro")) {
-    return;
-  }
   ["theme-color", "msapplication-navbutton-color", "msapplication-TileColor"].forEach((name) => {
     const meta = document.querySelector(`meta[name="${name}"]`);
     if (meta) meta.setAttribute("content", color);

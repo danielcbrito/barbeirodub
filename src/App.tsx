@@ -36,7 +36,7 @@ const lazyRetry = <T,>(fn: () => Promise<T>) => async () => {
     if (!sessionStorage.getItem("dub-chunk-reload")) {
       sessionStorage.setItem("dub-chunk-reload", "1");
       window.location.reload();
-      return new Promise<T>(() => {});
+      return new Promise<T>(() => { });
     }
     throw err;
   }
@@ -91,13 +91,13 @@ const queryClient = new QueryClient({
 const queryPersister =
   typeof window !== "undefined"
     ? createSyncStoragePersister({
-        storage: window.localStorage,
-        // v1 persistia praticamente todas as queries do app. Em celulares, esse
-        // JSON podia ficar grande e travar a thread principal na troca de abas.
-        // v2 é um cache curto e seletivo, focado só nas telas críticas.
-        key: "dub-rq-cache-v2-lite",
-        throttleTime: 1000,
-      })
+      storage: window.localStorage,
+      // v1 persistia praticamente todas as queries do app. Em celulares, esse
+      // JSON podia ficar grande e travar a thread principal na troca de abas.
+      // v2 é um cache curto e seletivo, focado só nas telas críticas.
+      key: "dub-rq-cache-v2-lite",
+      throttleTime: 1000,
+    })
     : undefined;
 
 const isCriticalFastQuery = (queryKey: readonly unknown[]) => {
@@ -119,7 +119,7 @@ function QueryCacheHousekeeping() {
       if (!window.requestIdleCallback) {
         window.setTimeout(() => window.localStorage.removeItem("dub-rq-cache-v1"), 1200);
       }
-    } catch {}
+    } catch { }
 
     const {
       data: { subscription },
@@ -144,8 +144,6 @@ function AppStatusBarSync() {
       const path = typeof window !== "undefined" ? window.location.pathname : "";
       if (path === "/") {
         applyStatusBarColor("#FAF5F2");
-      } else if (path.includes("carteira") || path.includes("financeiro")) {
-        applyStatusBarColor("#144439");
       } else {
         applyStatusBarColor("app-background");
       }
@@ -198,21 +196,21 @@ function MaintenanceWrapper({ children }: { children: React.ReactNode }) {
   } = useMaintenanceMode();
 
   // Check if current route is public (before login) or onboarding
-  const isPublicRoute = PUBLIC_ROUTES.some(route => 
+  const isPublicRoute = PUBLIC_ROUTES.some(route =>
     location.pathname === route || location.pathname.startsWith('/auth')
   );
-  
+
   // Onboarding não deve exibir banner de manutenção
   const isOnboardingRoute = location.pathname === '/onboarding' || location.pathname === '/cadastro';
-  
+
   // Rotas de staff (admin, barbeiro, ti) gerenciam seu próprio banner e controle de manutenção internamente.
   // A agenda em tela cheia também é uma rota autenticada de staff; se ela passar pelo fluxo
   // público/cliente, pode ser tratada como slug público e voltar para a tela inicial.
   const isStaffRoute = location.pathname.startsWith('/admin') ||
-                       location.pathname.startsWith('/ti') ||
-                       location.pathname.startsWith('/barbeiro') ||
-                       location.pathname === '/agenda' ||
-                       location.pathname.startsWith('/agenda-fullscreen');
+    location.pathname.startsWith('/ti') ||
+    location.pathname.startsWith('/barbeiro') ||
+    location.pathname === '/agenda' ||
+    location.pathname.startsWith('/agenda-fullscreen');
 
   // Public routes (login, etc.) are always accessible
   if (isPublicRoute) {
@@ -296,11 +294,7 @@ function AppRoutes() {
         document.documentElement.style.colorScheme = "light";
       }
 
-      if (location.pathname.includes("carteira") || location.pathname.includes("financeiro")) {
-        applyStatusBarColor("#144439");
-      } else {
-        applyStatusBarColor("app-background");
-      }
+      applyStatusBarColor("app-background");
     }
   }, [location.pathname]);
 
@@ -314,54 +308,54 @@ function AppRoutes() {
       {showRefreshOverlay && <RefreshRequiredScreen onRefresh={handleRefresh} />}
       <MaintenanceWrapper>
         <Suspense fallback={<LoadingScreen message="Carregando..." />}>
-        <Routes>
-        {/* Landing page */}
-        <Route path="/" element={<Index />} />
-        
-        {/* Login/cadastro em tela cheia (Mr Caseiro-style, 2 etapas) */}
-        <Route path="/login" element={<Auth />} />
-        <Route path="/auth/callback" element={<AuthCallback />} />
-        <Route path="/auth" element={<Navigate to="/" replace />} />
-        <Route path="/esqueci-senha" element={<ForgotPassword />} />
-        <Route path="/resetar-senha" element={<ResetPassword />} />
+          <Routes>
+            {/* Landing page */}
+            <Route path="/" element={<Index />} />
 
-        {/* ─── Fluxo SaaS: cadastro de donos de barbearia ─── */}
-        <Route path="/cadastro" element={<Navigate to="/" replace />} />
-        <Route path="/onboarding" element={<Onboarding />} />
-        <Route path="/minha-barbearia" element={<Navigate to="/admin" replace />} />
-        <Route path="/tenant/admin/*" element={<Navigate to="/admin" replace />} />
-        <Route path="/home" element={<Navigate to="/barbeiro" replace />} />
-        <Route path="/inicio" element={<Navigate to="/barbeiro" replace />} />
-        
-        {/* Rotas administrativas DUB original */}
-        <Route path="/agenda" element={<AgendaFullScreen />} />
-        <Route path="/agenda-fullscreen" element={<AgendaFullScreen />} />
-        <Route path="/admin/relatorios-mensais" element={<AdminRelatoriosMensais />} />
-        <Route path="/admin/*" element={<Admin />} />
-        <Route path="/barbeiro/*" element={<Barbeiro />} />
-        {/* Painel TI removido — vive em outro projeto. */}
-        <Route path="/ti/*" element={<Navigate to="/admin" replace />} />
-        
-        {/* Admin de Unidade — login separado */}
-        <Route path="/admin-unidade/login" element={<UnitAdminAuth />} />
-        <Route path="/admin-unidade" element={<UnitAdminDashboard />} />
-        
-        {/* Auto-login para testes */}
-        <Route path="/test-login" element={<TestAutoLogin />} />
-        
-        {/* Rotas do cliente */}
-        <Route path="/cliente" element={<Cliente />} />
-        <Route path="/cliente/assinar" element={<ClienteAssinar />} />
-        <Route path="/cliente/agendar" element={<ClienteAgendar />} />
-        <Route path="/suporte" element={<SupportChat />} />
-        
-        {/* Rota pública: slug do tenant → agendamento */}
-        <Route path="/b/:slug" element={<TenantPublicPage />} />
-        <Route path="/:slug" element={<TenantPublicPage />} />
-        
-        {/* Catch-all */}
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+            {/* Login/cadastro em tela cheia (Mr Caseiro-style, 2 etapas) */}
+            <Route path="/login" element={<Auth />} />
+            <Route path="/auth/callback" element={<AuthCallback />} />
+            <Route path="/auth" element={<Navigate to="/" replace />} />
+            <Route path="/esqueci-senha" element={<ForgotPassword />} />
+            <Route path="/resetar-senha" element={<ResetPassword />} />
+
+            {/* ─── Fluxo SaaS: cadastro de donos de barbearia ─── */}
+            <Route path="/cadastro" element={<Navigate to="/" replace />} />
+            <Route path="/onboarding" element={<Onboarding />} />
+            <Route path="/minha-barbearia" element={<Navigate to="/admin" replace />} />
+            <Route path="/tenant/admin/*" element={<Navigate to="/admin" replace />} />
+            <Route path="/home" element={<Navigate to="/barbeiro" replace />} />
+            <Route path="/inicio" element={<Navigate to="/barbeiro" replace />} />
+
+            {/* Rotas administrativas DUB original */}
+            <Route path="/agenda" element={<AgendaFullScreen />} />
+            <Route path="/agenda-fullscreen" element={<AgendaFullScreen />} />
+            <Route path="/admin/relatorios-mensais" element={<AdminRelatoriosMensais />} />
+            <Route path="/admin/*" element={<Admin />} />
+            <Route path="/barbeiro/*" element={<Barbeiro />} />
+            {/* Painel TI removido — vive em outro projeto. */}
+            <Route path="/ti/*" element={<Navigate to="/admin" replace />} />
+
+            {/* Admin de Unidade — login separado */}
+            <Route path="/admin-unidade/login" element={<UnitAdminAuth />} />
+            <Route path="/admin-unidade" element={<UnitAdminDashboard />} />
+
+            {/* Auto-login para testes */}
+            <Route path="/test-login" element={<TestAutoLogin />} />
+
+            {/* Rotas do cliente */}
+            <Route path="/cliente" element={<Cliente />} />
+            <Route path="/cliente/assinar" element={<ClienteAssinar />} />
+            <Route path="/cliente/agendar" element={<ClienteAgendar />} />
+            <Route path="/suporte" element={<SupportChat />} />
+
+            {/* Rota pública: slug do tenant → agendamento */}
+            <Route path="/b/:slug" element={<TenantPublicPage />} />
+            <Route path="/:slug" element={<TenantPublicPage />} />
+
+            {/* Catch-all */}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
         </Suspense>
       </MaintenanceWrapper>
     </>
@@ -369,7 +363,7 @@ function AppRoutes() {
 }
 
 const App = () => (
-<ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} storageKey="dub-theme-v3">
+  <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} storageKey="dub-theme-v3">
     <PersistQueryClientProvider
       client={queryClient}
       persistOptions={{

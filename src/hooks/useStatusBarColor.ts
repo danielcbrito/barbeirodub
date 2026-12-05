@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useIsTabActive } from "@/contexts/TabVisibilityContext";
 
 const DEFAULT_COLOR = "#FAFAFA";
 const DARK_APP_COLOR = "#0f0f0f";
@@ -35,22 +36,13 @@ export function applyStatusBarColor(color: string) {
 
   META_NAMES.forEach((name) => upsertMeta(name, resolvedColor));
 
-  // No iOS Safari, Chrome e PWA standalone ("Adicionar à Tela de Início"):
-  // 'black' deixa a barra de status com fundo sólido preto, sem borrão
-  // translúcido atrás dos indicadores (horário, bateria, sinal). O conteúdo
-  // mantém fundo sólido até a borda superior.
-  upsertMeta("apple-mobile-web-app-status-bar-style", "black");
-  if (resolvedColor === "#0D0D0D" || resolvedColor === "#0A0A0A" || resolvedColor === "#0f0f0f") {
-    document.documentElement.style.setProperty("background-color", resolvedColor, "important");
-    document.body.style.setProperty("background-color", resolvedColor, "important");
-    const rootEl = document.getElementById("root");
-    if (rootEl) rootEl.style.setProperty("background-color", resolvedColor, "important");
-  } else {
-    document.documentElement.style.removeProperty("background-color");
-    document.body.style.removeProperty("background-color");
-    const rootEl = document.getElementById("root");
-    if (rootEl) rootEl.style.removeProperty("background-color");
-  }
+  // Mantém edge-to-edge com barra translúcida consistente ao index.html e sincroniza
+  // a cor sólida de fundo em html, body e #root em ambos os temas (claro e escuro).
+  upsertMeta("apple-mobile-web-app-status-bar-style", "black-translucent");
+  document.documentElement.style.backgroundColor = resolvedColor;
+  if (document.body) document.body.style.backgroundColor = resolvedColor;
+  const rootEl = document.getElementById("root");
+  if (rootEl) rootEl.style.backgroundColor = resolvedColor;
 }
 
 /**
@@ -58,22 +50,18 @@ export function applyStatusBarColor(color: string) {
  * Atualiza dinamicamente a cor da status bar (theme-color) por tela,
  * removendo duplicatas (iOS lê apenas a primeira meta) e sincronizando
  * o background do html/body para evitar flashes.
- *
- * Uso:
- *   useStatusBarColor("#0A0A0A"); // dentro do componente da tela
  */
-export function useStatusBarColor(color: string) {
+export function useStatusBarColor(color: string, activeOverride?: boolean) {
+  const isTabActive = useIsTabActive();
+  const isActive = activeOverride ?? isTabActive;
+
   useEffect(() => {
-    if (typeof document === "undefined") return;
+    if (typeof document === "undefined" || !isActive) return;
     applyStatusBarColor(color);
     return () => {
-      if (typeof window !== "undefined") {
-        const path = window.location.pathname;
-        if (path.includes("carteira") || path.includes("financeiro")) {
-          return;
-        }
+      if (isActive) {
+        applyStatusBarColor("app-background");
       }
-      applyStatusBarColor("app-background");
     };
-  }, [color]);
+  }, [color, isActive]);
 }

@@ -43,6 +43,7 @@ import {
   useAppointmentCancellationFees,
 } from "@/lib/barberCancellationFee";
 import { readSyncCache, writeSyncCache } from "@/lib/syncQueryCache";
+import { useIsTabActive } from "@/contexts/TabVisibilityContext";
 import { useOverdueAppointments } from "@/hooks/useOverdueAppointments";
 import { PendingAppointmentsModal } from "@/components/barber/PendingAppointmentsModal";
 import { canAutoOpenOverdueModal, recordOverdueModalDismissal } from "@/lib/modalFrequency";
@@ -349,19 +350,24 @@ export function AdminMobileAgenda({
     return eachDayOfInterval({ start, end });
   }, [selectedMonth]);
 
-  // Relógio do sistema em minutos atualizado em tempo real a cada 5s
+  const isTabActive = useIsTabActive();
+
+  // Relógio do sistema em minutos atualizado em tempo real a cada 5s quando a aba está ativa
   const [currentMinutesNow, setCurrentMinutesNow] = useState(() => {
     const d = new Date();
     return d.getHours() * 60 + d.getMinutes();
   });
 
   useEffect(() => {
-    const timer = setInterval(() => {
+    if (!isTabActive) return;
+    const updateNow = () => {
       const d = new Date();
       setCurrentMinutesNow(d.getHours() * 60 + d.getMinutes());
-    }, 5000);
+    };
+    updateNow();
+    const timer = setInterval(updateNow, 5000);
     return () => clearInterval(timer);
-  }, []);
+  }, [isTabActive]);
 
   // Agendamento que está CORTANDO AGORA no dia de hoje (dentro do horário de início até o fim da duração)
   const currentlyCuttingApt = useMemo(() => {
@@ -788,7 +794,7 @@ export function AdminMobileAgenda({
     <div className="admin-mobile-agenda flex flex-col bg-background relative w-full h-dvh" style={{ height: '100dvh' }}>
       {/* ══════ HEADER FIXO: NAVEGAÇÃO E CARROSSEL DE DATAS ESTILO APPLE HIG (CORES DA MARCA: VERMELHO/PRETO/BRANCO) ══════ */}
       <div 
-        className="flex-shrink-0 z-20 bg-background/85 backdrop-blur-xl pb-2.5 relative border-b border-border/15"
+        className="flex-shrink-0 z-20 bg-background pb-2.5 relative border-b border-border/15"
         style={{
           paddingTop: "max(calc(var(--app-safe-top, env(safe-area-inset-top, 0px)) + 0.5rem), 1rem)",
         }}
@@ -929,9 +935,10 @@ export function AdminMobileAgenda({
 
       {/* ══════ ÁREA SCROLLÁVEL: DATA, CONTAGEM E BOTÃO SOBEM JUNTOS AO ROLAR A TELA ══════ */}
       <div 
+        data-agenda-scroll
         className="flex-1 min-h-0 overflow-y-auto overscroll-contain pt-2"
         style={{
-          paddingBottom: "calc(7.5rem + var(--app-safe-bottom, 8px) + env(safe-area-inset-bottom, 0px))",
+          paddingBottom: "calc(7.5rem + var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)))",
         }}
       >
         {/* Barra de Ação (Data + Contagem + Botão Novo Encaixe) — sobe junto com os agendamentos */}
@@ -973,7 +980,7 @@ export function AdminMobileAgenda({
         {!isShowingSelectedDate ? (
           <div className="px-4 space-y-2.5 animate-pulse">
             {[0, 1, 2, 3].map((item) => (
-              <div key={item} className="h-16 rounded-2xl border border-border/20 dark:border-white/[0.04] bg-card/40 dark:bg-white/[0.02] backdrop-blur-xl p-3.5 flex items-center gap-3">
+              <div key={item} className="h-16 rounded-2xl border border-border/20 dark:border-white/[0.04] bg-card/60 dark:bg-white/[0.03] p-3.5 flex items-center gap-3">
                 <div className="w-12 shrink-0 flex flex-col items-center gap-1">
                   <div className="h-4 w-10 rounded bg-muted/40" />
                   <div className="h-3 w-8 rounded bg-muted/20" />
@@ -998,7 +1005,7 @@ export function AdminMobileAgenda({
           </div>
         ) : appointments.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-center px-6">
-            <div className="w-12 h-12 rounded-2xl bg-secondary/40 dark:bg-white/[0.035] backdrop-blur-xl border border-border/30 dark:border-white/[0.06] flex items-center justify-center mb-2.5 text-muted-foreground/60 shadow-xs">
+            <div className="w-12 h-12 rounded-2xl bg-secondary/50 dark:bg-white/[0.04] border border-border/30 dark:border-white/[0.06] flex items-center justify-center mb-2.5 text-muted-foreground/60 shadow-xs">
               <Calendar className="w-6 h-6 stroke-[1.6]" />
             </div>
             <p className="text-[15px] font-medium text-foreground">
@@ -1083,10 +1090,10 @@ export function AdminMobileAgenda({
                   }}
                   style={{ opacity: isMuted ? 0.45 : 1 }}
                   className={cn(
-                    "w-full rounded-2xl border transition-all duration-200 cursor-pointer p-3 sm:p-3.5 flex items-center gap-3 backdrop-blur-xl backdrop-saturate-[180%]",
+                    "w-full rounded-2xl border transition-[background-color,transform,opacity] duration-150 cursor-pointer p-3 sm:p-3.5 flex items-center gap-3",
                     isMuted
-                      ? "border-border/20 dark:border-white/[0.04] bg-card/35 dark:bg-white/[0.02] shadow-none"
-                      : "border-border/40 dark:border-white/[0.08] bg-card/75 dark:bg-white/[0.04] hover:bg-card/90 dark:hover:bg-white/[0.06] shadow-[0_2px_12px_rgba(0,0,0,0.03),inset_0_1px_1px_rgba(255,255,255,0.4)] dark:shadow-[0_2px_16px_rgba(0,0,0,0.25),inset_0_1px_1px_rgba(255,255,255,0.06)] active:scale-[0.99] active:opacity-80"
+                      ? "border-border/20 dark:border-white/[0.04] bg-card/55 dark:bg-white/[0.025] shadow-none"
+                      : "border-border/45 dark:border-white/[0.08] bg-card dark:bg-[#17171B] hover:bg-card/90 dark:hover:bg-[#1E1E24] shadow-[0_2px_10px_rgba(0,0,0,0.03)] dark:shadow-[0_2px_14px_rgba(0,0,0,0.22)] active:scale-[0.99] active:opacity-80"
                   )}
                 >
                   {/* Coluna de Horário da Agenda (Esquerda) limpa, sem caixa/fundo por trás */}

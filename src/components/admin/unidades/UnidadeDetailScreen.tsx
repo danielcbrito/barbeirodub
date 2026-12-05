@@ -275,7 +275,7 @@ export function UnidadeDetailScreen({
       {/* Banner + logo */}
       <div className="relative isolate bg-background">
         <div
-          className="relative w-full overflow-hidden bg-background"
+          className="relative w-full overflow-hidden bg-background border-b border-border/20"
           style={{ height: "calc(11rem + var(--app-safe-top, env(safe-area-inset-top, 0px)))" }}
         >
           <img
@@ -284,13 +284,12 @@ export function UnidadeDetailScreen({
             className="w-full h-full object-cover"
             style={{ objectPosition: "center top" }}
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/10 to-background" />
 
           <button
             type="button"
             onClick={onClose}
             aria-label="Voltar"
-            className="absolute left-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/40 backdrop-blur-md text-white active:opacity-70"
+            className="absolute left-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white active:opacity-70"
             style={{ top: "calc(0.75rem + var(--app-safe-top, env(safe-area-inset-top, 0px)))" }}
           >
             <CurvedBackArrow />

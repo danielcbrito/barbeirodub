@@ -8,6 +8,8 @@ import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { AdminMobileDrawer } from "@/components/admin/mobile/AdminMobileDrawer";
 import { AdminMobileNavigation } from "@/components/admin/mobile/AdminMobileNavigation";
 import { AdminMobileProfile } from "@/components/admin/mobile/AdminMobileProfile";
+import { MobilePrimaryTabs, resolvePrimaryTab, type PrimaryTabKey } from "@/components/layout/MobilePrimaryTabs";
+import type { BottomNavTabKey } from "@/components/layout/AppMobileBottomBar";
 import { AdminMeusPlanos } from "@/components/admin/AdminMeusPlanos";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useNotificationSound } from "@/hooks/useNotificationSound";
@@ -190,7 +192,35 @@ const TenantAdmin = () => {
   const location = useLocation();
   const isSubscriptionRoute = location.pathname.includes("/assinatura");
   const isMobile = useIsMobile();
+  const routePrimaryTab = resolvePrimaryTab(location.pathname, BASE);
+  const [activePrimaryTab, setActivePrimaryTab] = useState<PrimaryTabKey>(() => routePrimaryTab ?? "inicio");
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    if (routePrimaryTab) {
+      setActivePrimaryTab(routePrimaryTab);
+    }
+  }, [routePrimaryTab]);
+
+  const isOnMainTab = routePrimaryTab !== null;
+  const bottomNavTab: BottomNavTabKey = location.pathname.startsWith(`${BASE}/financeiro`)
+    ? "carteira"
+    : activePrimaryTab === "perfil"
+      ? "menu"
+      : activePrimaryTab;
+
+  const navigateToTab = useCallback(
+    (tab: BottomNavTabKey) => {
+      const mapped: PrimaryTabKey = tab === "menu" ? "perfil" : tab;
+      setActivePrimaryTab(mapped);
+      let path = BASE;
+      if (mapped === "agenda") path = `${BASE}/agenda`;
+      else if (mapped === "carteira") path = `${BASE}/carteira`;
+      else if (mapped === "perfil") path = `${BASE}/perfil`;
+      navigate(path, { replace: true });
+    },
+    [navigate]
+  );
   const [pendingCount, setPendingCount] = useState(0);
   const [authChecked, setAuthChecked] = useState(false);
   const [adminContext, setAdminContext] = useState<AdminContext | null>(null);
@@ -553,64 +583,79 @@ const TenantAdmin = () => {
           <main
             className={cn(
               "relative min-h-[calc(100vh-56px)] bg-background",
-              (location.pathname.includes("/tenant/admin/promocoes") || location.pathname.includes("/disparo") || location.pathname.includes("/perfil")) && "pb-0 overflow-hidden"
+              (isOnMainTab || location.pathname.includes("/tenant/admin/promocoes") || location.pathname.includes("/disparo") || location.pathname.includes("/perfil")) && "pb-0 overflow-hidden"
             )}
             style={
-              location.pathname.includes("/tenant/admin/promocoes") || location.pathname.includes("/disparo") || location.pathname.includes("/perfil")
+              isOnMainTab || location.pathname.includes("/tenant/admin/promocoes") || location.pathname.includes("/disparo") || location.pathname.includes("/perfil")
                 ? undefined
-                : { paddingBottom: "calc(7.5rem + var(--app-safe-bottom, 8px) + env(safe-area-inset-bottom, 0px))" }
+                : { paddingBottom: "calc(7.5rem + var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)))" }
             }
           >
             <div
-              className={cn("px-4 py-4 lg:px-8", location.pathname.includes("/promocoes") && "p-0", location.pathname.includes("/perfil") && "p-0", location.pathname.includes("/config-barbearia") && "p-0", location.pathname.includes("/unidades") && "h-full p-0", location.pathname.includes("/whatsapp") && "p-0", location.pathname.includes("/instagram") && "p-0", location.pathname.includes("/disparo") && "p-0", location.pathname.includes("/relatorios") && "p-0", location.pathname.includes("/financeiro") && "p-0", location.pathname.includes("/carteira") && "p-0")}
+              className={cn(
+                "px-4 py-4 lg:px-8",
+                (isOnMainTab || location.pathname.includes("/promocoes") || location.pathname.includes("/perfil") || location.pathname.includes("/config-barbearia") || location.pathname.includes("/whatsapp") || location.pathname.includes("/instagram") || location.pathname.includes("/disparo") || location.pathname.includes("/relatorios") || location.pathname.includes("/financeiro") || location.pathname.includes("/carteira")) && "p-0",
+                location.pathname.includes("/unidades") && "h-full p-0"
+              )}
               style={
-                location.pathname.includes("/perfil") || location.pathname.includes("/config-barbearia") || location.pathname.includes("/unidades") || location.pathname.includes("/whatsapp") || location.pathname.includes("/instagram") || location.pathname.includes("/promocoes") || location.pathname.includes("/disparo") || location.pathname.includes("/relatorios") || location.pathname.includes("/financeiro") || location.pathname.includes("/carteira")
+                isOnMainTab || location.pathname.includes("/perfil") || location.pathname.includes("/config-barbearia") || location.pathname.includes("/unidades") || location.pathname.includes("/whatsapp") || location.pathname.includes("/instagram") || location.pathname.includes("/promocoes") || location.pathname.includes("/disparo") || location.pathname.includes("/relatorios") || location.pathname.includes("/financeiro") || location.pathname.includes("/carteira")
                   ? undefined
                   : { paddingTop: "calc(0.75rem + var(--app-safe-top, env(safe-area-inset-top, 0px)))" }
               }
             >
+              {/* Abas principais — lazy mount na 1ª visita e mantidas vivas em memória via MobilePrimaryTabs */}
+              <div className="w-full min-h-0" style={{ display: isOnMainTab ? "block" : "none" }}>
+                <MobilePrimaryTabs
+                  key={adminContext.barbeiroId || adminContext.userId}
+                  activeTab={routePrimaryTab}
+                  renderInicio={() => <AdminDashboard adminContext={adminContext} basePath={BASE} tenantId={tenantId} />}
+                  renderAgenda={() => <AdminAgenda adminContext={adminContext} tenantId={tenantId} />}
+                  renderCarteira={() => (
+                    <FinanceMaintenanceGate isTestTenant={isTestTenant} tenantNome={tenantNome} onExit={() => navigate(BASE)}>
+                      <div style={{ paddingBottom: "calc(7.5rem + var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)))" }}>
+                        <AdminFinanceiro userId={adminContext.userId} userName={adminContext.apelido} barbeiroId={adminContext.barbeiroId} basePath={BASE} />
+                      </div>
+                    </FinanceMaintenanceGate>
+                  )}
+                  renderPerfil={() => <AdminMobileProfile basePath={BASE} isTenant />}
+                />
+              </div>
 
-              <Suspense fallback={<LoadingFallback />}>
-                <Routes>
-                  <Route index element={<AdminDashboard adminContext={adminContext} basePath={BASE} tenantId={tenantId} />} />
-                  <Route path="agenda" element={<AdminAgenda adminContext={adminContext} tenantId={tenantId} />} />
-                  <Route path="confirmacoes-pendentes" element={<AdminConfirmacoesPendentes adminContext={adminContext} />} />
-                  <Route path="barbeiros" element={tenantId ? <TenantBarbeiros tenantId={tenantId} basePath={BASE} subscriptionStatus={subscription.status} subscriptionPriceMonthly={subscription.priceMonthly} /> : null} />
-                  <Route path="clientes" element={adminContext.barbeiroId ? <BarberClientes barberContext={{ barbeiroId: adminContext.barbeiroId, apelido: adminContext.apelido || "", userId: adminContext.userId, tenantId: tenantId || null, isTestTenant, isTenantAdmin: true, deletedAt: null, graceDaysLeft: 0, canManageTenantWideClientBlock: true }} basePath={BASE} forceViewMode="todos" /> : null} />
-                  <Route path="meus-clientes" element={adminContext.barbeiroId ? <BarberClientes barberContext={{ barbeiroId: adminContext.barbeiroId, apelido: adminContext.apelido || "", userId: adminContext.userId, tenantId: tenantId || null, isTestTenant, isTenantAdmin: true, deletedAt: null, graceDaysLeft: 0, canManageTenantWideClientBlock: true }} basePath={BASE} forceViewMode="meus" /> : null} />
-                  <Route path="avaliacoes" element={<AdminAvaliacoes tenantId={tenantId || undefined} basePath={BASE} />} />
-                  <Route path="financeiro" element={
-                    <FinanceMaintenanceGate isTestTenant={isTestTenant} tenantNome={tenantNome} onExit={() => navigate(BASE)}>
-                      <AdminFinanceiro userId={adminContext.userId} userName={adminContext.apelido} barbeiroId={adminContext.barbeiroId} basePath={BASE} />
-                    </FinanceMaintenanceGate>
-                  } />
-                  <Route path="carteira" element={
-                    <FinanceMaintenanceGate isTestTenant={isTestTenant} tenantNome={tenantNome} onExit={() => navigate(BASE)}>
-                      <AdminFinanceiro userId={adminContext.userId} userName={adminContext.apelido} barbeiroId={adminContext.barbeiroId} basePath={BASE} />
-                    </FinanceMaintenanceGate>
-                  } />
-                  <Route path="relatorios" element={<EstatisticasRelatorios isGlobal barbeiroId={adminContext.barbeiroId} tenantId={tenantId} basePath="/tenant/admin/perfil" />} />
-                  <Route path="servicos/*" element={tenantId ? <AdminServicos tenantId={tenantId} basePath={BASE} /> : null} />
-                  <Route path="promocoes/preparando" element={<Navigate to={`${BASE}/promocoes`} replace />} />
-                  <Route path="promocoes" element={<AdminCampanhas tenantId={tenantId || undefined} basePath={BASE} />} />
-                  <Route path="horarios" element={<TenantAdminMobileHorariosRoute barbeiroId={adminContext?.barbeiroId || undefined} tenantId={tenantId || undefined} />} />
-                  <Route path="disparo" element={<AdminDisparo tenantId={tenantId || undefined} basePath={BASE} barbeiroId={adminContext?.barbeiroId || undefined} canSelectAllClients />} />
-                  <Route path="seguranca" element={<AdminSeguranca basePath={BASE} />} />
-                  <Route path="dados-empresa/*" element={<AdminDadosEmpresa basePath={BASE} tenantId={tenantId} />} />
-                  <Route path="perfil" element={<AdminMobileProfile basePath={BASE} isTenant />} />
-                  <Route path="configuracoes-perfil" element={<Navigate to={`${BASE}/config-barbearia`} replace />} />
-                  <Route path="config-barbearia" element={tenantAdminBarberContext ? <BarberConfigBarbearia barberContext={tenantAdminBarberContext} basePath={`${BASE}/config-barbearia`} appBasePath={BASE} /> : null} />
-                  <Route path="assinatura" element={<TenantSubscriptionPage subscription={subscription} basePath={BASE} tenantId={tenantId} />} />
-                  <Route path="whatsapp" element={<WhatsAppConnectionPage barbeiroId={adminContext?.barbeiroId} userId={adminContext?.userId} basePath={BASE} tenantNome={tenantNome} barberName={adminContext?.apelido} />} />
-                  <Route path="instagram" element={<InstagramConnectionPage barbeiroId={adminContext?.barbeiroId} basePath={BASE} tenantNome={tenantNome} barberName={adminContext?.apelido} tenantId={tenantId} />} />
-                  <Route path="portfolio" element={adminContext?.barbeiroId ? <PortfolioManager barbeiroId={adminContext.barbeiroId} tenantId={tenantId} title="Portfólio da Barbearia" showBack onBack={() => navigate(`${BASE}/perfil`)} /> : null} />
-                  <Route path="unidades" element={<AdminUnidades basePath={BASE} />} />
-                  <Route path="meus-planos" element={<AdminMeusPlanos basePath={BASE} />} />
-                  <Route path="loja" element={tenantId ? <AdminLoja tenantId={tenantId} /> : null} />
-                  <Route path="indicacoes" element={<AdminIndicacoes />} />
-                  <Route path="minhas-indicacoes" element={<AdminIndicacoes />} />
-                </Routes>
-              </Suspense>
+              {!isOnMainTab && (
+                <Suspense fallback={<LoadingFallback />}>
+                  <Routes>
+                    <Route path="confirmacoes-pendentes" element={<AdminConfirmacoesPendentes adminContext={adminContext} />} />
+                    <Route path="barbeiros" element={tenantId ? <TenantBarbeiros tenantId={tenantId} basePath={BASE} subscriptionStatus={subscription.status} subscriptionPriceMonthly={subscription.priceMonthly} /> : null} />
+                    <Route path="clientes" element={adminContext.barbeiroId ? <BarberClientes barberContext={{ barbeiroId: adminContext.barbeiroId, apelido: adminContext.apelido || "", userId: adminContext.userId, tenantId: tenantId || null, isTestTenant, isTenantAdmin: true, deletedAt: null, graceDaysLeft: 0, canManageTenantWideClientBlock: true }} basePath={BASE} forceViewMode="todos" /> : null} />
+                    <Route path="meus-clientes" element={adminContext.barbeiroId ? <BarberClientes barberContext={{ barbeiroId: adminContext.barbeiroId, apelido: adminContext.apelido || "", userId: adminContext.userId, tenantId: tenantId || null, isTestTenant, isTenantAdmin: true, deletedAt: null, graceDaysLeft: 0, canManageTenantWideClientBlock: true }} basePath={BASE} forceViewMode="meus" /> : null} />
+                    <Route path="avaliacoes" element={<AdminAvaliacoes tenantId={tenantId || undefined} basePath={BASE} />} />
+                    <Route path="financeiro" element={
+                      <FinanceMaintenanceGate isTestTenant={isTestTenant} tenantNome={tenantNome} onExit={() => navigate(BASE)}>
+                        <AdminFinanceiro userId={adminContext.userId} userName={adminContext.apelido} barbeiroId={adminContext.barbeiroId} basePath={BASE} />
+                      </FinanceMaintenanceGate>
+                    } />
+                    <Route path="relatorios" element={<EstatisticasRelatorios isGlobal barbeiroId={adminContext.barbeiroId} tenantId={tenantId} basePath="/tenant/admin/perfil" />} />
+                    <Route path="servicos/*" element={tenantId ? <AdminServicos tenantId={tenantId} basePath={BASE} /> : null} />
+                    <Route path="promocoes/preparando" element={<Navigate to={`${BASE}/promocoes`} replace />} />
+                    <Route path="promocoes" element={<AdminCampanhas tenantId={tenantId || undefined} basePath={BASE} />} />
+                    <Route path="horarios" element={<TenantAdminMobileHorariosRoute barbeiroId={adminContext?.barbeiroId || undefined} tenantId={tenantId || undefined} />} />
+                    <Route path="disparo" element={<AdminDisparo tenantId={tenantId || undefined} basePath={BASE} barbeiroId={adminContext?.barbeiroId || undefined} canSelectAllClients />} />
+                    <Route path="seguranca" element={<AdminSeguranca basePath={BASE} />} />
+                    <Route path="dados-empresa/*" element={<AdminDadosEmpresa basePath={BASE} tenantId={tenantId} />} />
+                    <Route path="configuracoes-perfil" element={<Navigate to={`${BASE}/config-barbearia`} replace />} />
+                    <Route path="config-barbearia" element={tenantAdminBarberContext ? <BarberConfigBarbearia barberContext={tenantAdminBarberContext} basePath={`${BASE}/config-barbearia`} appBasePath={BASE} /> : null} />
+                    <Route path="assinatura" element={<TenantSubscriptionPage subscription={subscription} basePath={BASE} tenantId={tenantId} />} />
+                    <Route path="whatsapp" element={<WhatsAppConnectionPage barbeiroId={adminContext?.barbeiroId} userId={adminContext?.userId} basePath={BASE} tenantNome={tenantNome} barberName={adminContext?.apelido} />} />
+                    <Route path="instagram" element={<InstagramConnectionPage barbeiroId={adminContext?.barbeiroId} basePath={BASE} tenantNome={tenantNome} barberName={adminContext?.apelido} tenantId={tenantId} />} />
+                    <Route path="portfolio" element={adminContext?.barbeiroId ? <PortfolioManager barbeiroId={adminContext.barbeiroId} tenantId={tenantId} title="Portfólio da Barbearia" showBack onBack={() => navigate(`${BASE}/perfil`)} /> : null} />
+                    <Route path="unidades" element={<AdminUnidades basePath={BASE} />} />
+                    <Route path="meus-planos" element={<AdminMeusPlanos basePath={BASE} />} />
+                    <Route path="loja" element={tenantId ? <AdminLoja tenantId={tenantId} /> : null} />
+                    <Route path="indicacoes" element={<AdminIndicacoes />} />
+                    <Route path="minhas-indicacoes" element={<AdminIndicacoes />} />
+                  </Routes>
+                </Suspense>
+              )}
             </div>
           </main>
         )}
@@ -621,6 +666,8 @@ const TenantAdmin = () => {
             <AdminMobileNavigation
               basePath={BASE}
               barbeiroId={adminContext?.barbeiroId}
+              activeTab={bottomNavTab}
+              onTabChange={navigateToTab}
             />
           </div>
         )}

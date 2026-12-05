@@ -40,10 +40,15 @@ export interface TimelineAppointment {
  * de perfil, serviço e pagamentos usando batch fetching.
  * Reutiliza o fetcher centralizado de src/lib/fetchers/agendaFetchers.ts.
  */
-export function useBarberAgenda(barbeiroId: string, selectedDate: Date) {
+export function useBarberAgenda(
+  barbeiroId: string,
+  selectedDate: Date,
+  options?: { enabled?: boolean }
+) {
   const dateStr = format(selectedDate, "yyyy-MM-dd");
   const cacheKey = `barber-agenda:${barbeiroId}:${dateStr}`;
-  const cached = barbeiroId ? readSyncCache<TimelineAppointment[]>(cacheKey) : null;
+  const isEnabled = !!barbeiroId && (options?.enabled ?? true);
+  const cached = isEnabled ? readSyncCache<TimelineAppointment[]>(cacheKey) : null;
 
   return useQuery({
     queryKey: QUERY_KEYS.barbeiro.agenda(barbeiroId, dateStr),
@@ -54,7 +59,7 @@ export function useBarberAgenda(barbeiroId: string, selectedDate: Date) {
     },
     staleTime: STALE_TIMES.AGENDA_DIA,
     gcTime: GC_TIMES.AGENDA_DIA,
-    enabled: !!barbeiroId,
+    enabled: isEnabled,
     placeholderData: keepPreviousData,
     initialData: cached?.data,
     initialDataUpdatedAt: cached?.updatedAt,

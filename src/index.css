@@ -32,6 +32,7 @@ All colors MUST be HSL. */
     --app-safe-right: var(--sar);
     --app-safe-bottom: var(--sab);
     --app-safe-left: var(--sal);
+    --app-dock-bottom: max(calc(env(safe-area-inset-bottom, 0px) * 0.65), 10px);
     --app-bottom-nav-bleed: 0px;
     --app-bottom-nav-offset: 0px;
     --kb-viewport-height: 100vh;
@@ -1360,8 +1361,8 @@ div:has(> a[href*="lovable.dev"]) {
 }
 
 html, body {
-  height: 100%;
-  overscroll-behavior: none;
+  min-height: 100%;
+  overscroll-behavior-x: none;
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
   background-color: hsl(var(--background));

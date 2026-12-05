@@ -59,12 +59,14 @@ interface AdminProfileCache {
 }
 
 const PROFILE_CACHE_KEY = "admin-mobile-profile";
+const PROFILE_CACHE_TTL_MS = 60_000;
 
 export function AdminMobileProfile({ basePath = "/admin", isTenant = false }: AdminMobileProfileProps) {
   const navigate = useNavigate();
   // Hidratação SÍNCRONA (mesmo motor "Instant Start" do barbeiro):
   // abre com os dados do último acesso em ~0ms e revalida em silêncio.
-  const cached = useRef(readSyncCache<AdminProfileCache>(PROFILE_CACHE_KEY)?.data ?? null).current;
+  const cachedEntry = useRef(readSyncCache<AdminProfileCache>(PROFILE_CACHE_KEY)).current;
+  const cached = cachedEntry?.data ?? null;
   const [loading, setLoading] = useState(!cached);
   const [email, setEmail] = useState(cached?.email ?? "");
   const [userId, setUserId] = useState<string | null>(cached?.userId ?? null);
@@ -109,7 +111,12 @@ export function AdminMobileProfile({ basePath = "/admin", isTenant = false }: Ad
     },
   });
 
-  useEffect(() => { loadProfile(); }, []);
+  useEffect(() => {
+    if (cachedEntry?.updatedAt && Date.now() - cachedEntry.updatedAt < PROFILE_CACHE_TTL_MS) {
+      return;
+    }
+    loadProfile();
+  }, []);
 
   const patchProfileCache = (patch: Partial<AdminProfileCache>) => {
     const current = readSyncCache<AdminProfileCache>(PROFILE_CACHE_KEY)?.data;
@@ -295,15 +302,11 @@ export function AdminMobileProfile({ basePath = "/admin", isTenant = false }: Ad
   if (loading) {
     return (
       <div className="min-h-[var(--app-height,100dvh)] bg-background">
-        {/* Placeholder do banner — pinta a safe-area no topo enquanto carrega,
-            evitando a "faixa cinza/branca" sob a status bar no iOS PWA. */}
+        {/* Placeholder do banner — mantém cor sólida limpa sob a status bar sem degradê esbranquiçado */}
         <div
-          className="relative w-full overflow-hidden bg-muted"
+          className="relative w-full overflow-hidden bg-secondary/65 dark:bg-[#17171B] border-b border-border/20"
           style={{ height: "calc(6.5rem + var(--app-safe-top, env(safe-area-inset-top, 0px)))" }}
-        >
-          <div className="w-full h-full bg-gradient-to-br from-muted via-muted/70 to-background" />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-black/5 to-background" />
-        </div>
+        />
         <div className="flex items-center justify-center py-24">
           <Loader2 className="h-6 w-6 text-muted-foreground animate-spin" />
         </div>
@@ -315,12 +318,12 @@ export function AdminMobileProfile({ basePath = "/admin", isTenant = false }: Ad
     <>
       <div
         className="min-h-[var(--app-height,100dvh)] bg-background"
-        style={{ paddingBottom: "calc(5.75rem + var(--app-safe-bottom, 8px) + env(safe-area-inset-bottom, 0px))" }}
+        style={{ paddingBottom: "calc(6.75rem + var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)))" }}
       >
         {/* ═══ BANNER FINO NO TOPO (edge-to-edge, sob a status bar) ═══ */}
         <div className="relative isolate bg-background">
           <div
-            className="relative w-full overflow-hidden bg-muted pointer-events-none"
+            className="relative w-full overflow-hidden bg-secondary/40 border-b border-border/20 pointer-events-none"
             style={{ height: "calc(6.5rem + var(--app-safe-top, env(safe-area-inset-top, 0px)))" }}
           >
             {bannerUrl ? (
@@ -332,16 +335,15 @@ export function AdminMobileProfile({ basePath = "/admin", isTenant = false }: Ad
                 draggable={false}
               />
             ) : (
-              <div className="w-full h-full bg-gradient-to-br from-muted via-muted/70 to-background pointer-events-none" />
+              <div className="w-full h-full bg-secondary/65 dark:bg-[#17171B] pointer-events-none" />
             )}
-            <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-black/5 to-background pointer-events-none" />
           </div>
 
           {/* Botão trocar banner — canto superior direito, discreto */}
           <button
             onClick={() => bannerInputRef.current?.click()}
             disabled={uploadingBanner}
-            className="absolute right-3 z-10 h-8 px-2.5 rounded-lg bg-black/40 backdrop-blur-sm flex items-center gap-1.5 text-white/90 hover:bg-black/60 active:scale-95 transition-all"
+            className="absolute right-3 z-10 h-8 px-2.5 rounded-lg bg-black/65 flex items-center gap-1.5 text-white hover:bg-black/80 active:scale-95 transition-[background-color,transform]"
             style={{ top: "calc(var(--app-safe-top, env(safe-area-inset-top, 0px)) + 12px)" }}
             aria-label="Alterar banner"
           >
