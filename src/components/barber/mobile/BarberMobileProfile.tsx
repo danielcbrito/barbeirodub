@@ -325,7 +325,7 @@ export function BarberMobileProfile({
         }}
       >
         {/* ═══ BANNER FULL-BLEED NO TOPO (até a borda física atrás da barra de status) ═══ */}
-        <div className="relative isolate bg-background">
+        <div className="relative isolate bg-[#141418]">
           <div
             className="relative w-full overflow-hidden bg-[#141418] border-b border-black/[0.06] dark:border-white/[0.08] pointer-events-none"
             style={{ height: "calc(7.5rem + var(--app-safe-top, env(safe-area-inset-top, 0px)))" }}
@@ -362,22 +362,22 @@ export function BarberMobileProfile({
           )}
         </div>
 
-        {/* ═══ HEADER ABAIXO DO BANNER — avatar sobrepondo 50/50 o banner ═══ */}
-        <div className="relative px-5 pt-0 pb-2 -mt-8">
-          <div className="flex items-end gap-3.5">
-            {/* Avatar com logo da barbearia sobreposta */}
+        {/* ═══ HEADER ABAIXO DO BANNER — nome 100% abaixo da imagem de capa e avatar destacado (84px) ═══ */}
+        <div className="relative px-5 pt-0 pb-2">
+          <div className="flex items-start gap-4">
+            {/* Avatar em destaque com logo da barbearia sobreposta */}
             <button
               onClick={() => fileInputRef.current?.click()}
-              className="relative flex-shrink-0"
+              className="relative flex-shrink-0 -mt-10 rounded-full"
               aria-label="Alterar foto de perfil"
             >
-              <Avatar className="h-16 w-16 border-[2.5px] border-background shadow-md">
+              <Avatar className="h-[84px] w-[84px] border-[3.5px] border-background shadow-[0_8px_24px_rgba(0,0,0,0.14)]">
                 <AvatarImage src={avatarUrl || undefined} alt="Barbeiro" className="object-cover" />
-                <AvatarFallback className="bg-secondary text-foreground text-lg font-semibold">{initials}</AvatarFallback>
+                <AvatarFallback className="bg-secondary text-foreground text-xl font-semibold">{initials}</AvatarFallback>
               </Avatar>
               {tenantLogo && (
                 <div
-                  className="absolute -bottom-0.5 -right-0.5 h-6 w-6 rounded-full bg-background border-[2px] border-background shadow-sm overflow-hidden"
+                  className="absolute -bottom-0.5 -right-0.5 h-7 w-7 rounded-full bg-background border-[2.5px] border-background shadow-sm overflow-hidden"
                   aria-label="Logo da barbearia"
                 >
                   <img src={tenantLogo} alt="Logo" className="h-full w-full object-cover" />
@@ -385,9 +385,9 @@ export function BarberMobileProfile({
               )}
             </button>
 
-            {/* Nome + subtítulo — 100% clean & sério, sem badge e sem poluição */}
-            <div className="min-w-0 flex-1 pb-1">
-              <h2 className="text-[19px] font-bold text-foreground leading-tight truncate">
+            {/* Nome + subtítulo — posicionados totalmente abaixo da imagem de capa para leitura nítida */}
+            <div className="min-w-0 flex-1 pt-2.5 pb-1">
+              <h2 className="text-[20px] font-bold text-foreground leading-tight truncate">
                 {profileName || "Barbeiro"}
               </h2>
               <div className="flex items-center gap-2 mt-1">

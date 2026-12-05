@@ -296,11 +296,11 @@ export function AppMobileBottomBar({
     <nav
       aria-label="Navegação do aplicativo"
       style={{
-        bottom: "calc(0.75rem + var(--app-safe-bottom, env(safe-area-inset-bottom, 8px)))",
+        bottom: "max(calc(env(safe-area-inset-bottom, 0px) - 6px), 10px)",
         WebkitBackdropFilter: "blur(16px) saturate(180%)",
         backdropFilter: "blur(16px) saturate(180%)",
       }}
-      className="fixed left-3 right-3 mx-auto max-w-[460px] z-[60] h-[72px] p-1.5 rounded-full border border-black/[0.08] dark:border-white/15 shadow-[0_12px_36px_rgba(0,0,0,0.12),inset_0_1px_1px_rgba(255,255,255,0.65)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.16)] bg-white/95 dark:bg-[#141418]/95 select-none"
+      className="fixed left-2.5 right-2.5 mx-auto max-w-[468px] z-[60] h-[80px] p-1.5 rounded-full border border-black/[0.08] dark:border-white/15 shadow-[0_12px_36px_rgba(0,0,0,0.12),inset_0_1px_1px_rgba(255,255,255,0.65)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.16)] bg-white/95 dark:bg-[#141418]/95 select-none"
     >
       <div className="relative grid grid-cols-4 items-center w-full h-full">
         {/* Indicador líquido deslizante estilo iOS */}
@@ -358,7 +358,7 @@ export function AppMobileBottomBar({
             >
               <div
                 className={cn(
-                  "pointer-events-none flex flex-col items-center justify-center gap-1 transition-[color,transform] duration-150 group-active:scale-95",
+                  "pointer-events-none flex flex-col items-center justify-center gap-1.5 transition-[color,transform] duration-150 group-active:scale-95",
                   isItemActive
                     ? "text-[#09090b] dark:text-white"
                     : "text-foreground/60 dark:text-white/60 group-hover:text-foreground dark:group-hover:text-white"
@@ -367,8 +367,9 @@ export function AppMobileBottomBar({
                 <div className="relative flex items-center justify-center shrink-0">
                   <Icon
                     active={isItemActive}
+                    strokeWidth={isItemActive ? 2.3 : 2.05}
                     className={cn(
-                      "shrink-0 block w-[22px] h-[22px] transition-colors duration-200",
+                      "shrink-0 block w-[25px] h-[25px] transition-colors duration-200",
                       isItemActive
                         ? "text-[#09090b] dark:text-white"
                         : "text-foreground/75 dark:text-white/75"
@@ -378,7 +379,7 @@ export function AppMobileBottomBar({
                   {hasBadge && (
                     <span
                       className={cn(
-                        "absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-1 rounded-full text-[9px] font-bold flex items-center justify-center leading-none shadow-sm bg-red-500 text-white",
+                        "absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] px-1 rounded-full text-[9.5px] font-bold flex items-center justify-center leading-none shadow-sm bg-red-500 text-white",
                         isItemActive ? "ring-2 ring-white dark:ring-[#2A2A32]" : "ring-2 ring-white/90 dark:ring-[#141418]"
                       )}
                       aria-label={`${count} pendências`}
@@ -389,10 +390,10 @@ export function AppMobileBottomBar({
                 </div>
                 <span
                   className={cn(
-                    "text-[10.5px] tracking-tight leading-none whitespace-nowrap transition-colors duration-200",
+                    "text-[11px] tracking-tight leading-none whitespace-nowrap transition-colors duration-200",
                     isItemActive
                       ? "font-semibold text-[#09090b] dark:text-white"
-                      : "font-medium text-foreground/60 dark:text-white/60"
+                      : "font-medium text-foreground/65 dark:text-white/60"
                   )}
                 >
                   {label}
