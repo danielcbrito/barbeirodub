@@ -900,6 +900,13 @@ const Barbeiro = () => {
   if (isMobile) {
     return (
       <div className="flex flex-col min-h-app w-full bg-background">
+        {/* Escudo sólido da safe-area superior: impede que conteúdo rolável gere borrão do sistema sob o relógio do iOS */}
+        <div
+          aria-hidden="true"
+          className="fixed top-0 inset-x-0 z-30 bg-background pointer-events-none"
+          style={{ height: "var(--app-safe-top, env(safe-area-inset-top, 0px))" }}
+        />
+
         {/* Modal de pendências de configuração */}
         <PendingSetupModal
           open={pendingSetupOpen}
@@ -980,7 +987,7 @@ const Barbeiro = () => {
                 <div className="w-full min-h-0" style={{ display: isOnMainTab ? "block" : "none" }}>
                   <MobilePrimaryTabs
                     key={barberContext.barbeiroId}
-                    activeTab={routePrimaryTab}
+                    activeTab={isOnMainTab ? activePrimaryTab : null}
                     renderInicio={() => (
                       <BarberDashboard
                         barberContext={barberContext}

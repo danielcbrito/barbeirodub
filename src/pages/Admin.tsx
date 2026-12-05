@@ -485,7 +485,12 @@ const Admin = () => {
   if (isMobile) {
     return (
       <div className="relative min-h-app w-full bg-background">
-        {/* Background limpo */}
+        {/* Escudo sólido da safe-area superior: impede que conteúdo rolável gere borrão do sistema sob o relógio do iOS */}
+        <div
+          aria-hidden="true"
+          className="fixed top-0 inset-x-0 z-30 bg-background pointer-events-none"
+          style={{ height: "var(--app-safe-top, env(safe-area-inset-top, 0px))" }}
+        />
 
         {/* Drawer Menu */}
         <AdminMobileDrawer
@@ -532,7 +537,7 @@ const Admin = () => {
             <div className="w-full min-h-0" style={{ display: isOnMainTab ? "block" : "none" }}>
               <MobilePrimaryTabs
                 key={adminContext.barbeiroId || adminContext.userId}
-                activeTab={routePrimaryTab}
+                activeTab={isOnMainTab ? activePrimaryTab : null}
                 renderInicio={() => <AdminDashboard adminContext={adminContext} />}
                 renderAgenda={() => <AdminAgenda adminContext={adminContext} />}
                 renderCarteira={() => (
@@ -600,10 +605,10 @@ const Admin = () => {
                   } />
                   <Route path="avaliacoes" element={<AdminAvaliacoes />} />
                   <Route path="financeiro" element={
-    <FinanceMaintenanceGate isTestTenant={!!adminContext?.isTestTenant} tenantNome={adminContext?.tenantNome || adminContext?.apelido} onExit={() => navigate("/admin")}>
-      <AdminFinanceiro barbeiroId={adminContext?.barbeiroId || (adminContext?.tenantBarberIds && adminContext.tenantBarberIds.length > 0 ? adminContext.tenantBarberIds[0] : null)} userName={adminContext?.apelido || "Admin"} basePath="/admin" />
-    </FinanceMaintenanceGate>
-  } />
+                    <FinanceMaintenanceGate isTestTenant={!!adminContext?.isTestTenant} tenantNome={adminContext?.tenantNome || adminContext?.apelido} onExit={() => navigate("/admin")}>
+                      <AdminFinanceiro barbeiroId={adminContext?.barbeiroId || (adminContext?.tenantBarberIds && adminContext.tenantBarberIds.length > 0 ? adminContext.tenantBarberIds[0] : null)} userName={adminContext?.apelido || "Admin"} basePath="/admin" />
+                    </FinanceMaintenanceGate>
+                  } />
                   <Route path="relatorios" element={<EstatisticasRelatorios isGlobal barbeiroId={adminContext?.barbeiroId ?? null} tenantId={adminContext?.tenantId} basePath="/admin/perfil" />} />
                   <Route path="servicos/*" element={<AdminServicos />} />
                   <Route path="promocoes/preparando" element={<Navigate to="/admin/promocoes" replace />} />
@@ -731,10 +736,10 @@ const Admin = () => {
                 />
                 <Route path="avaliacoes" element={<AdminAvaliacoes />} />
                 <Route path="financeiro" element={
-  <FinanceMaintenanceGate isTestTenant={!!adminContext?.isTestTenant} tenantNome={adminContext?.tenantNome || adminContext?.apelido} onExit={() => navigate("/admin")}>
-    <AdminFinanceiro barbeiroId={adminContext?.barbeiroId} userName={adminContext?.apelido || "Admin"} />
-  </FinanceMaintenanceGate>
-} />
+                  <FinanceMaintenanceGate isTestTenant={!!adminContext?.isTestTenant} tenantNome={adminContext?.tenantNome || adminContext?.apelido} onExit={() => navigate("/admin")}>
+                    <AdminFinanceiro barbeiroId={adminContext?.barbeiroId} userName={adminContext?.apelido || "Admin"} />
+                  </FinanceMaintenanceGate>
+                } />
                 <Route path="relatorios" element={<EstatisticasRelatorios isGlobal barbeiroId={adminContext.barbeiroId} tenantId={adminContext.tenantId} basePath="/admin/perfil" />} />
                 <Route path="servicos/*" element={<AdminServicos />} />
                 <Route path="promocoes/preparando" element={<Navigate to="/admin/promocoes" replace />} />
@@ -774,18 +779,18 @@ const Admin = () => {
                 <Route path="minhas-indicacoes" element={<AdminIndicacoes />} />
                 <Route path="perfil" element={<div className="max-w-2xl mx-auto"><AdminMobileProfile /></div>} />
                 <Route path="carteira" element={
-  <FinanceMaintenanceGate isTestTenant={!!adminContext?.isTestTenant} tenantNome={adminContext?.tenantNome || adminContext?.apelido} onExit={() => navigate("/admin")}>
-    {adminContext.barbeiroId ? (
-      <div className="max-w-2xl mx-auto">
-        <CarteiraPage barbeiroId={adminContext.barbeiroId} barbeiroNome={adminContext.apelido || "Admin"} basePath="/admin" />
-      </div>
-    ) : (
-      <div className="max-w-2xl mx-auto px-5 py-10 text-center text-sm text-muted-foreground">
-        Sua conta de administrador não está vinculada a um barbeiro, então não há carteira disponível.
-      </div>
-    )}
-  </FinanceMaintenanceGate>
-} />
+                  <FinanceMaintenanceGate isTestTenant={!!adminContext?.isTestTenant} tenantNome={adminContext?.tenantNome || adminContext?.apelido} onExit={() => navigate("/admin")}>
+                    {adminContext.barbeiroId ? (
+                      <div className="max-w-2xl mx-auto">
+                        <CarteiraPage barbeiroId={adminContext.barbeiroId} barbeiroNome={adminContext.apelido || "Admin"} basePath="/admin" />
+                      </div>
+                    ) : (
+                      <div className="max-w-2xl mx-auto px-5 py-10 text-center text-sm text-muted-foreground">
+                        Sua conta de administrador não está vinculada a um barbeiro, então não há carteira disponível.
+                      </div>
+                    )}
+                  </FinanceMaintenanceGate>
+                } />
                 <Route path="config-barbearia" element={
                   adminContext ? (
                     <BarberConfigBarbearia

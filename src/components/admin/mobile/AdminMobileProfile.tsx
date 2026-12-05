@@ -301,12 +301,12 @@ export function AdminMobileProfile({ basePath = "/admin", isTenant = false }: Ad
 
   if (loading) {
     return (
-      <div className="min-h-[var(--app-height,100dvh)] bg-background">
-        {/* Placeholder do banner — mantém cor sólida limpa sob a status bar sem degradê esbranquiçado */}
-        <div
-          className="relative w-full overflow-hidden bg-secondary/65 dark:bg-[#17171B] border-b border-border/20"
-          style={{ height: "calc(6.5rem + var(--app-safe-top, env(safe-area-inset-top, 0px)))" }}
-        />
+      <div
+        className="min-h-[var(--app-height,100dvh)] bg-background"
+        style={{ paddingTop: "var(--app-safe-top, env(safe-area-inset-top, 0px))" }}
+      >
+        {/* Placeholder do banner abaixo da safe-area sólida */}
+        <div className="relative w-full h-[6.5rem] overflow-hidden bg-secondary/65 dark:bg-[#17171B] border-b border-border/20" />
         <div className="flex items-center justify-center py-24">
           <Loader2 className="h-6 w-6 text-muted-foreground animate-spin" />
         </div>
@@ -318,14 +318,14 @@ export function AdminMobileProfile({ basePath = "/admin", isTenant = false }: Ad
     <>
       <div
         className="min-h-[var(--app-height,100dvh)] bg-background"
-        style={{ paddingBottom: "calc(6.75rem + var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)))" }}
+        style={{
+          paddingTop: "var(--app-safe-top, env(safe-area-inset-top, 0px))",
+          paddingBottom: "calc(6.75rem + var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)))",
+        }}
       >
-        {/* ═══ BANNER FINO NO TOPO (edge-to-edge, sob a status bar) ═══ */}
+        {/* ═══ BANNER FINO NO TOPO (abaixo da safe-area sólida para evitar borrão de contraste do iOS) ═══ */}
         <div className="relative isolate bg-background">
-          <div
-            className="relative w-full overflow-hidden bg-secondary/40 border-b border-border/20 pointer-events-none"
-            style={{ height: "calc(6.5rem + var(--app-safe-top, env(safe-area-inset-top, 0px)))" }}
-          >
+          <div className="relative w-full h-[6.5rem] overflow-hidden bg-secondary/40 border-b border-border/20 pointer-events-none">
             {bannerUrl ? (
               <img
                 src={bannerUrl}
@@ -343,8 +343,7 @@ export function AdminMobileProfile({ basePath = "/admin", isTenant = false }: Ad
           <button
             onClick={() => bannerInputRef.current?.click()}
             disabled={uploadingBanner}
-            className="absolute right-3 z-10 h-8 px-2.5 rounded-lg bg-black/65 flex items-center gap-1.5 text-white hover:bg-black/80 active:scale-95 transition-[background-color,transform]"
-            style={{ top: "calc(var(--app-safe-top, env(safe-area-inset-top, 0px)) + 12px)" }}
+            className="absolute top-3 right-3 z-10 h-8 px-2.5 rounded-lg bg-black/65 flex items-center gap-1.5 text-white hover:bg-black/80 active:scale-95 transition-[background-color,transform]"
             aria-label="Alterar banner"
           >
             {uploadingBanner ? (

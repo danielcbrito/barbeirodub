@@ -537,6 +537,13 @@ const TenantAdmin = () => {
   if (isMobile) {
     return (
       <div className={`relative w-full bg-background ${isSubscriptionRoute ? "h-[var(--app-height,100dvh)] flex flex-col overflow-hidden" : "min-h-[var(--app-height,100dvh)]"}`}>
+        {/* Escudo sólido da safe-area superior: impede que conteúdo rolável gere borrão do sistema sob o relógio do iOS */}
+        <div
+          aria-hidden="true"
+          className="fixed top-0 inset-x-0 z-30 bg-background pointer-events-none"
+          style={{ height: "var(--app-safe-top, env(safe-area-inset-top, 0px))" }}
+        />
+
         {/* Modal de pendências de configuração */}
         <PendingSetupModal
           open={pendingSetupOpen}
@@ -583,7 +590,8 @@ const TenantAdmin = () => {
           <main
             className={cn(
               "relative min-h-[calc(100vh-56px)] bg-background",
-              (isOnMainTab || location.pathname.includes("/tenant/admin/promocoes") || location.pathname.includes("/disparo") || location.pathname.includes("/perfil")) && "pb-0 overflow-hidden"
+              isOnMainTab && "pb-0",
+              (location.pathname.includes("/tenant/admin/promocoes") || location.pathname.includes("/disparo")) && "pb-0 overflow-hidden"
             )}
             style={
               isOnMainTab || location.pathname.includes("/tenant/admin/promocoes") || location.pathname.includes("/disparo") || location.pathname.includes("/perfil")
@@ -607,7 +615,7 @@ const TenantAdmin = () => {
               <div className="w-full min-h-0" style={{ display: isOnMainTab ? "block" : "none" }}>
                 <MobilePrimaryTabs
                   key={adminContext.barbeiroId || adminContext.userId}
-                  activeTab={routePrimaryTab}
+                  activeTab={isOnMainTab ? activePrimaryTab : null}
                   renderInicio={() => <AdminDashboard adminContext={adminContext} basePath={BASE} tenantId={tenantId} />}
                   renderAgenda={() => <AdminAgenda adminContext={adminContext} tenantId={tenantId} />}
                   renderCarteira={() => (

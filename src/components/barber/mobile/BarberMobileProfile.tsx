@@ -320,14 +320,14 @@ export function BarberMobileProfile({
     <>
       <div
         className="min-h-[var(--app-height,100dvh)] bg-background text-foreground"
-        style={{ paddingBottom: "calc(6.75rem + var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)))" }}
+        style={{
+          paddingTop: "var(--app-safe-top, env(safe-area-inset-top, 0px))",
+          paddingBottom: "calc(6.75rem + var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)))",
+        }}
       >
-        {/* ═══ BANNER FINO NO TOPO (edge-to-edge, sob a status bar) ═══ */}
+        {/* ═══ BANNER FINO NO TOPO (abaixo da safe-area sólida para evitar borrão de contraste do iOS) ═══ */}
         <div className="relative isolate bg-background">
-          <div
-            className="relative w-full overflow-hidden bg-secondary/40 border-b border-border/20 pointer-events-none"
-            style={{ height: "calc(6.5rem + var(--app-safe-top, env(safe-area-inset-top, 0px)))" }}
-          >
+          <div className="relative w-full h-[6.5rem] overflow-hidden bg-secondary/40 border-b border-border/20 pointer-events-none">
             {bannerUrl ? (
               <img
                 src={bannerUrl}
@@ -346,8 +346,7 @@ export function BarberMobileProfile({
             <button
               onClick={() => bannerInputRef.current?.click()}
               disabled={uploadingBanner}
-              className="absolute right-3 z-10 h-8 px-2.5 rounded-lg bg-black/65 flex items-center gap-1.5 text-white hover:bg-black/80 active:scale-95 transition-[background-color,transform]"
-              style={{ top: "calc(var(--app-safe-top, env(safe-area-inset-top, 0px)) + 12px)" }}
+              className="absolute top-3 right-3 z-10 h-8 px-2.5 rounded-lg bg-black/65 flex items-center gap-1.5 text-white hover:bg-black/80 active:scale-95 transition-[background-color,transform]"
               aria-label="Alterar banner"
             >
               {uploadingBanner ? (

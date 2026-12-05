@@ -102,9 +102,7 @@ const syncViewportVars = () => {
     // --app-safe-bottom: respeita o Home Indicator real do iPhone em modais/sheets/rodapés
     // enquanto --app-dock-bottom mantém a barra flutuante compacta e proporcional.
     const safeBottom = "max(env(safe-area-inset-bottom, 0px), 8px)";
-    const dockBottom = isIOS
-      ? "max(calc(env(safe-area-inset-bottom, 0px) * 0.65), 10px)"
-      : "max(env(safe-area-inset-bottom, 0px), 10px)";
+    const dockBottom = "calc(env(safe-area-inset-bottom, 0px) + 12px)";
     root.style.setProperty("--app-safe-bottom", safeBottom);
     root.style.setProperty("--app-dock-bottom", dockBottom);
   }
