@@ -144,6 +144,8 @@ function AppStatusBarSync() {
       const path = typeof window !== "undefined" ? window.location.pathname : "";
       if (path === "/") {
         applyStatusBarColor("#FAF5F2");
+      } else if (path.endsWith("/perfil")) {
+        applyStatusBarColor("app-background", "#141418");
       } else {
         applyStatusBarColor("app-background");
       }
@@ -278,23 +280,29 @@ function AppRoutes() {
     if (typeof document === "undefined") return;
 
     if (location.pathname === "/") {
-      document.documentElement.classList.remove("dark");
-      document.documentElement.classList.add("light");
-      document.documentElement.style.colorScheme = "light";
+      const rootEl = document.documentElement;
+      if (rootEl.classList.contains("dark")) rootEl.classList.remove("dark");
+      if (!rootEl.classList.contains("light")) rootEl.classList.add("light");
+      if (rootEl.style.colorScheme !== "light") rootEl.style.colorScheme = "light";
       applyStatusBarColor("#FAF5F2");
     } else {
+      const rootEl = document.documentElement;
       const savedTheme = localStorage.getItem("dub-theme-v3") || "light";
       if (savedTheme === "dark") {
-        document.documentElement.classList.remove("light");
-        document.documentElement.classList.add("dark");
-        document.documentElement.style.colorScheme = "dark";
+        if (rootEl.classList.contains("light")) rootEl.classList.remove("light");
+        if (!rootEl.classList.contains("dark")) rootEl.classList.add("dark");
+        if (rootEl.style.colorScheme !== "dark") rootEl.style.colorScheme = "dark";
       } else {
-        document.documentElement.classList.remove("dark");
-        document.documentElement.classList.add("light");
-        document.documentElement.style.colorScheme = "light";
+        if (rootEl.classList.contains("dark")) rootEl.classList.remove("dark");
+        if (!rootEl.classList.contains("light")) rootEl.classList.add("light");
+        if (rootEl.style.colorScheme !== "light") rootEl.style.colorScheme = "light";
       }
 
-      applyStatusBarColor("app-background");
+      if (location.pathname.endsWith("/perfil")) {
+        applyStatusBarColor("app-background", "#141418");
+      } else {
+        applyStatusBarColor("app-background");
+      }
     }
   }, [location.pathname]);
 

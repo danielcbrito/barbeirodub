@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { HomeNavIcon, AgendaNavIcon, FinanceiroNavIcon, MenuGridNavIcon } from "./AppNavIcons";
@@ -286,99 +287,121 @@ export function AppMobileBottomBar({
     return null;
   }
 
+  const activeIndex = Math.max(
+    0,
+    items.findIndex((item) => item.key === resolvedActiveTab)
+  );
+
   return (
     <nav
       aria-label="Navegação do aplicativo"
       style={{
         bottom: "calc(0.75rem + var(--app-safe-bottom, env(safe-area-inset-bottom, 8px)))",
-        WebkitBackdropFilter: "blur(12px)",
-        backdropFilter: "blur(12px)",
+        WebkitBackdropFilter: "blur(16px) saturate(180%)",
+        backdropFilter: "blur(16px) saturate(180%)",
       }}
-      className="fixed left-3 right-3 mx-auto max-w-[460px] z-[60] flex items-center justify-between p-2 sm:p-2.5 h-[76px] rounded-full border border-black/[0.08] dark:border-white/15 shadow-[0_12px_36px_rgba(0,0,0,0.12),inset_0_1px_1px_rgba(255,255,255,0.65)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.16)] bg-white/95 dark:bg-[#141418]/95 select-none"
+      className="fixed left-3 right-3 mx-auto max-w-[460px] z-[60] h-[72px] p-1.5 rounded-full border border-black/[0.08] dark:border-white/15 shadow-[0_12px_36px_rgba(0,0,0,0.12),inset_0_1px_1px_rgba(255,255,255,0.65)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.16)] bg-white/95 dark:bg-[#141418]/95 select-none"
     >
-      {items.map(({ key, label, path, Icon, countKey }) => {
-        const tabKey = key as BottomNavTabKey;
-        const count = getBadgeCount(countKey);
-        const hasBadge = count > 0;
-        const isItemActive = resolvedActiveTab === tabKey;
-        const isExactTabPath =
-          path === ""
-            ? location.pathname === normalizedBase || location.pathname === `${normalizedBase}/`
-            : location.pathname.startsWith(`${normalizedBase}${path}`);
+      <div className="relative grid grid-cols-4 items-center w-full h-full">
+        {/* Indicador líquido deslizante estilo iOS */}
+        <motion.div
+          aria-hidden="true"
+          initial={false}
+          animate={{ x: `${activeIndex * 100}%` }}
+          transition={{
+            type: "spring",
+            stiffness: 420,
+            damping: 32,
+            mass: 0.72,
+          }}
+          className="pointer-events-none absolute top-0 bottom-0 left-0 w-1/4 rounded-full bg-white dark:bg-white/[0.14] border border-black/[0.06] dark:border-white/[0.16] shadow-[0_4px_14px_rgba(0,0,0,0.11),0_1px_3px_rgba(0,0,0,0.06)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.36)]"
+        />
 
-        return (
-          <button
-            key={key}
-            type="button"
-            aria-current={isItemActive ? "page" : undefined}
-            aria-label={label}
-            onMouseEnter={() => prefetchTab(key)}
-            onClick={() => {
-              if (isItemActive && isExactTabPath) {
-                window.scrollTo({ top: 0, behavior: "smooth" });
-                const scrollEl = document.querySelector("[data-agenda-scroll]") as HTMLElement | null;
-                if (scrollEl) {
-                  scrollEl.scrollTo({ top: 0, behavior: "smooth" });
+        {items.map(({ key, label, path, Icon, countKey }) => {
+          const tabKey = key as BottomNavTabKey;
+          const count = getBadgeCount(countKey);
+          const hasBadge = count > 0;
+          const isItemActive = resolvedActiveTab === tabKey;
+          const isExactTabPath =
+            path === ""
+              ? location.pathname === normalizedBase || location.pathname === `${normalizedBase}/`
+              : location.pathname.startsWith(`${normalizedBase}${path}`);
+
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-current={isItemActive ? "page" : undefined}
+              aria-label={label}
+              onMouseEnter={() => prefetchTab(key)}
+              onClick={() => {
+                if (isItemActive && isExactTabPath) {
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                  const scrollEl = document.querySelector("[data-agenda-scroll]") as HTMLElement | null;
+                  if (scrollEl) {
+                    scrollEl.scrollTo({ top: 0, behavior: "smooth" });
+                  }
+                  return;
                 }
-                return;
-              }
-              prefetchTab(key);
-              if (key === "agenda") {
-                window.dispatchEvent(new CustomEvent("open-overdue-modal"));
-              }
-              handleSelectTab(tabKey, path);
-            }}
-            style={{
-              WebkitTouchCallout: "none",
-              WebkitTapHighlightColor: "transparent",
-              touchAction: "manipulation",
-            }}
-            className="group relative flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0 bg-transparent border-0 p-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded-full"
-          >
-            <div
-              className={cn(
-                "pointer-events-none relative flex items-center justify-center transition-[background-color,transform] duration-150 group-active:scale-95 shrink-0",
-                isItemActive
-                  ? "h-[58px] px-4 sm:px-4.5 bg-white text-[#09090b] rounded-full shadow-[0_4px_14px_rgba(0,0,0,0.14)] gap-2.5 dark:bg-white/15 dark:border dark:border-white/20 dark:text-white dark:shadow-xs"
-                  : "w-[56px] sm:w-[60px] h-[58px] rounded-full flex-col gap-1 text-foreground/60 dark:text-white/60 group-hover:text-foreground dark:group-hover:text-white"
-              )}
+                prefetchTab(key);
+                if (key === "agenda") {
+                  window.dispatchEvent(new CustomEvent("open-overdue-modal"));
+                }
+                handleSelectTab(tabKey, path);
+              }}
+              style={{
+                WebkitTouchCallout: "none",
+                WebkitTapHighlightColor: "transparent",
+                touchAction: "manipulation",
+              }}
+              className="group relative z-10 flex items-center justify-center w-full h-full cursor-pointer touch-manipulation select-none bg-transparent border-0 p-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded-full"
             >
-              <div className="relative flex items-center justify-center shrink-0">
-                <Icon
-                  active={isItemActive}
-                  className={cn(
-                    "shrink-0 block",
-                    isItemActive
-                      ? "w-[22px] h-[22px] text-[#09090b] dark:text-white"
-                      : "w-[22px] h-[22px] text-foreground/75 dark:text-white/75"
-                  )}
-                  aria-hidden="true"
-                />
-                {hasBadge && (
-                  <span
-                    className={cn(
-                      "absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-1 rounded-full text-[9px] font-bold flex items-center justify-center leading-none shadow-sm bg-red-500 text-white",
-                      isItemActive ? "ring-2 ring-white dark:ring-white/20" : "ring-2 ring-white/80 dark:ring-[#141416]"
-                    )}
-                    aria-label={`${count} pendências`}
-                  >
-                    {count > 99 ? "99+" : count}
-                  </span>
+              <div
+                className={cn(
+                  "pointer-events-none flex flex-col items-center justify-center gap-1 transition-[color,transform] duration-150 group-active:scale-95",
+                  isItemActive
+                    ? "text-[#09090b] dark:text-white"
+                    : "text-foreground/60 dark:text-white/60 group-hover:text-foreground dark:group-hover:text-white"
                 )}
+              >
+                <div className="relative flex items-center justify-center shrink-0">
+                  <Icon
+                    active={isItemActive}
+                    className={cn(
+                      "shrink-0 block w-[22px] h-[22px] transition-colors duration-200",
+                      isItemActive
+                        ? "text-[#09090b] dark:text-white"
+                        : "text-foreground/75 dark:text-white/75"
+                    )}
+                    aria-hidden="true"
+                  />
+                  {hasBadge && (
+                    <span
+                      className={cn(
+                        "absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-1 rounded-full text-[9px] font-bold flex items-center justify-center leading-none shadow-sm bg-red-500 text-white",
+                        isItemActive ? "ring-2 ring-white dark:ring-[#2A2A32]" : "ring-2 ring-white/90 dark:ring-[#141418]"
+                      )}
+                      aria-label={`${count} pendências`}
+                    >
+                      {count > 99 ? "99+" : count}
+                    </span>
+                  )}
+                </div>
+                <span
+                  className={cn(
+                    "text-[10.5px] tracking-tight leading-none whitespace-nowrap transition-colors duration-200",
+                    isItemActive
+                      ? "font-semibold text-[#09090b] dark:text-white"
+                      : "font-medium text-foreground/60 dark:text-white/60"
+                  )}
+                >
+                  {label}
+                </span>
               </div>
-              {isItemActive ? (
-                <span className="text-[13px] font-semibold text-[#09090b] dark:text-white tracking-tight leading-none whitespace-nowrap">
-                  {label}
-                </span>
-              ) : (
-                <span className="text-[10px] sm:text-[10.5px] font-medium tracking-tight text-foreground/60 dark:text-white/60 leading-none whitespace-nowrap">
-                  {label}
-                </span>
-              )}
-            </div>
-          </button>
-        );
-      })}
+            </button>
+          );
+        })}
+      </div>
     </nav>
   );
 }

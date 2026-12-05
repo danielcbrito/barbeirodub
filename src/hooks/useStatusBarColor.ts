@@ -30,19 +30,39 @@ function upsertMeta(name: string, content: string) {
   if (!first) document.head.appendChild(meta);
 }
 
-export function applyStatusBarColor(color: string) {
-  if (typeof document === "undefined") return;
-  const resolvedColor = color === "app-background" ? resolveAppBackground() : color;
+let lastAppliedMetaColor: string | null = null;
+let lastAppliedBodyColor: string | null = null;
+let lastAppliedAppleStyle: string | null = null;
 
-  META_NAMES.forEach((name) => upsertMeta(name, resolvedColor));
+export function applyStatusBarColor(color: string, metaOnlyColor?: string) {
+  if (typeof document === "undefined") return;
+  const resolvedBodyColor = color === "app-background" ? resolveAppBackground() : color;
+  const resolvedMetaColor = metaOnlyColor
+    ? (metaOnlyColor === "app-background" ? resolveAppBackground() : metaOnlyColor)
+    : resolvedBodyColor;
+
+  if (
+    lastAppliedMetaColor === resolvedMetaColor &&
+    lastAppliedBodyColor === resolvedBodyColor &&
+    lastAppliedAppleStyle === "black-translucent" &&
+    document.documentElement.style.backgroundColor === resolvedBodyColor
+  ) {
+    return;
+  }
+
+  lastAppliedMetaColor = resolvedMetaColor;
+  lastAppliedBodyColor = resolvedBodyColor;
+  lastAppliedAppleStyle = "black-translucent";
+
+  META_NAMES.forEach((name) => upsertMeta(name, resolvedMetaColor));
 
   // Mantém edge-to-edge com barra translúcida consistente ao index.html e sincroniza
   // a cor sólida de fundo em html, body e #root em ambos os temas (claro e escuro).
   upsertMeta("apple-mobile-web-app-status-bar-style", "black-translucent");
-  document.documentElement.style.backgroundColor = resolvedColor;
-  if (document.body) document.body.style.backgroundColor = resolvedColor;
+  document.documentElement.style.backgroundColor = resolvedBodyColor;
+  if (document.body) document.body.style.backgroundColor = resolvedBodyColor;
   const rootEl = document.getElementById("root");
-  if (rootEl) rootEl.style.backgroundColor = resolvedColor;
+  if (rootEl) rootEl.style.backgroundColor = resolvedBodyColor;
 }
 
 /**
@@ -51,17 +71,17 @@ export function applyStatusBarColor(color: string) {
  * removendo duplicatas (iOS lê apenas a primeira meta) e sincronizando
  * o background do html/body para evitar flashes.
  */
-export function useStatusBarColor(color: string, activeOverride?: boolean) {
+export function useStatusBarColor(color: string, activeOverride?: boolean, metaOnlyColor?: string) {
   const isTabActive = useIsTabActive();
   const isActive = activeOverride ?? isTabActive;
 
   useEffect(() => {
     if (typeof document === "undefined" || !isActive) return;
-    applyStatusBarColor(color);
+    applyStatusBarColor(color, metaOnlyColor);
     return () => {
       if (isActive) {
         applyStatusBarColor("app-background");
       }
     };
-  }, [color, isActive]);
+  }, [color, metaOnlyColor, isActive]);
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
-import { isSamePanelPrimaryTabSwitch } from "./MobilePrimaryTabs";
+import { isSamePanelPrimaryTabSwitch, resolveAnyPanelPrimaryTab } from "./MobilePrimaryTabs";
 
 /**
  * Restauração de scroll estilo nativo:
@@ -22,16 +22,10 @@ export function ScrollRestoration() {
   }, []);
 
   useEffect(() => {
-    // Salva posição da rota anterior antes de trocar
-    return () => {
-      positions.current.set(prevKey.current, window.scrollY);
-      prevKey.current = location.key;
-      prevPathRef.current = location.pathname;
-    };
-  }, [location.key, location.pathname]);
+    const previousPath = prevPathRef.current;
+    prevPathRef.current = location.pathname;
 
-  useEffect(() => {
-    if (isSamePanelPrimaryTabSwitch(prevPathRef.current, location.pathname)) {
+    if (isSamePanelPrimaryTabSwitch(previousPath, location.pathname) || resolveAnyPanelPrimaryTab(location.pathname)) {
       return;
     }
     if (navType === "POP") {
@@ -41,6 +35,13 @@ export function ScrollRestoration() {
       window.scrollTo({ top: 0, behavior: "auto" });
     }
   }, [location.key, location.pathname, navType]);
+
+  useEffect(() => {
+    return () => {
+      positions.current.set(prevKey.current, window.scrollY);
+      prevKey.current = location.key;
+    };
+  }, [location.key]);
 
   return null;
 }

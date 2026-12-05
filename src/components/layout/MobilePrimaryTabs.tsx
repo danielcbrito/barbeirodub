@@ -73,6 +73,29 @@ export function MobilePrimaryTabs({
     setVisited((prev) => (prev[activeTab] ? prev : { ...prev, [activeTab]: true }));
   }, [activeTab]);
 
+  // Pré-monta silenciosamente as demais abas primárias após o 1º paint do Início,
+  // evitando travamento/flash de montagem na 1ª troca para Agenda, Finanças ou Mais.
+  useEffect(() => {
+    const order: PrimaryTabKey[] = ["agenda", "carteira", "perfil", "inicio"];
+    const timers: number[] = [];
+    let delay = 250;
+
+    for (const tab of order) {
+      timers.push(
+        window.setTimeout(() => {
+          setVisited((prev) => (prev[tab] ? prev : { ...prev, [tab]: true }));
+        }, delay)
+      );
+      delay += 180;
+    }
+
+    return () => {
+      for (const id of timers) {
+        window.clearTimeout(id);
+      }
+    };
+  }, []);
+
   // Rastreia scrollY passivamente da aba primária em foco (antes do React aplicar display:none)
   useEffect(() => {
     if (!activeTab) return;

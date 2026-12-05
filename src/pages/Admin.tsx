@@ -485,13 +485,6 @@ const Admin = () => {
   if (isMobile) {
     return (
       <div className="relative min-h-app w-full bg-background">
-        {/* Escudo sólido da safe-area superior: impede que conteúdo rolável gere borrão do sistema sob o relógio do iOS */}
-        <div
-          aria-hidden="true"
-          className="fixed top-0 inset-x-0 z-30 bg-background pointer-events-none"
-          style={{ height: "var(--app-safe-top, env(safe-area-inset-top, 0px))" }}
-        />
-
         {/* Drawer Menu */}
         <AdminMobileDrawer
           isOpen={isDrawerOpen}

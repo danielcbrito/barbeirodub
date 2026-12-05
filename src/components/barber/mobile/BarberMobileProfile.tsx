@@ -268,7 +268,7 @@ export function BarberMobileProfile({
     ? profileName.charAt(0).toUpperCase()
     : email ? email.charAt(0).toUpperCase() : "B";
 
-  useStatusBarColor("app-background");
+  useStatusBarColor("app-background", undefined, "#141418");
 
   const { data: barberReviews = [] } = useBarberAvaliacoes(barberContext.barbeiroId);
   const barberStats = useMemo(() => {
@@ -321,23 +321,25 @@ export function BarberMobileProfile({
       <div
         className="min-h-[var(--app-height,100dvh)] bg-background text-foreground"
         style={{
-          paddingTop: "var(--app-safe-top, env(safe-area-inset-top, 0px))",
           paddingBottom: "calc(6.75rem + var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)))",
         }}
       >
-        {/* ═══ BANNER FINO NO TOPO (abaixo da safe-area sólida para evitar borrão de contraste do iOS) ═══ */}
+        {/* ═══ BANNER FULL-BLEED NO TOPO (até a borda física atrás da barra de status) ═══ */}
         <div className="relative isolate bg-background">
-          <div className="relative w-full h-[6.5rem] overflow-hidden bg-secondary/40 border-b border-border/20 pointer-events-none">
+          <div
+            className="relative w-full overflow-hidden bg-[#141418] border-b border-black/[0.06] dark:border-white/[0.08] pointer-events-none"
+            style={{ height: "calc(7.5rem + var(--app-safe-top, env(safe-area-inset-top, 0px)))" }}
+          >
             {bannerUrl ? (
               <img
                 src={bannerUrl}
                 alt="Banner da barbearia"
-                className="w-full h-full object-cover select-none pointer-events-none"
+                className="w-full h-full object-cover select-none pointer-events-none block"
                 style={{ objectPosition: "center" }}
                 draggable={false}
               />
             ) : (
-              <div className="w-full h-full bg-secondary/65 dark:bg-[#17171B] pointer-events-none" />
+              <div className="w-full h-full bg-[#141418] pointer-events-none" />
             )}
           </div>
 
@@ -346,7 +348,8 @@ export function BarberMobileProfile({
             <button
               onClick={() => bannerInputRef.current?.click()}
               disabled={uploadingBanner}
-              className="absolute top-3 right-3 z-10 h-8 px-2.5 rounded-lg bg-black/65 flex items-center gap-1.5 text-white hover:bg-black/80 active:scale-95 transition-[background-color,transform]"
+              className="absolute right-3 z-10 h-8 px-2.5 rounded-lg bg-black/65 flex items-center gap-1.5 text-white hover:bg-black/80 active:scale-95 transition-[background-color,transform]"
+              style={{ top: "calc(var(--app-safe-top, env(safe-area-inset-top, 0px)) + 10px)" }}
               aria-label="Alterar banner"
             >
               {uploadingBanner ? (

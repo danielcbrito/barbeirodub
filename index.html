@@ -66,6 +66,8 @@
         var isWelcome = window.location.pathname === '/';
         var activeTheme = isWelcome ? 'light' : theme;
         var brand = isWelcome ? '#FAF5F2' : (activeTheme === 'dark' ? '#0f0f0f' : '#FAFAFA');
+        var isProfile = window.location.pathname.slice(-7) === '/perfil';
+        var metaBrand = isProfile ? '#141418' : brand;
         document.documentElement.style.backgroundColor = brand;
         var metas = [
           'theme-color',
@@ -74,7 +76,7 @@
         ];
         metas.forEach(function (name) {
           var meta = document.querySelector('meta[name="' + name + '"]');
-          if (meta) meta.setAttribute('content', brand);
+          if (meta) meta.setAttribute('content', metaBrand);
         });
         if (activeTheme === 'dark') document.documentElement.classList.add('dark');
         else document.documentElement.classList.add('light');

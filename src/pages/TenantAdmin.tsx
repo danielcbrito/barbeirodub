@@ -537,13 +537,6 @@ const TenantAdmin = () => {
   if (isMobile) {
     return (
       <div className={`relative w-full bg-background ${isSubscriptionRoute ? "h-[var(--app-height,100dvh)] flex flex-col overflow-hidden" : "min-h-[var(--app-height,100dvh)]"}`}>
-        {/* Escudo sólido da safe-area superior: impede que conteúdo rolável gere borrão do sistema sob o relógio do iOS */}
-        <div
-          aria-hidden="true"
-          className="fixed top-0 inset-x-0 z-30 bg-background pointer-events-none"
-          style={{ height: "var(--app-safe-top, env(safe-area-inset-top, 0px))" }}
-        />
-
         {/* Modal de pendências de configuração */}
         <PendingSetupModal
           open={pendingSetupOpen}
