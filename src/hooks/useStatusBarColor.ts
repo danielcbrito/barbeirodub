@@ -44,7 +44,7 @@ export function applyStatusBarColor(color: string, metaOnlyColor?: string) {
   if (
     lastAppliedMetaColor === resolvedMetaColor &&
     lastAppliedBodyColor === resolvedBodyColor &&
-    lastAppliedAppleStyle === "black-translucent" &&
+    lastAppliedAppleStyle === "black" &&
     document.documentElement.style.backgroundColor === resolvedBodyColor
   ) {
     return;
@@ -52,13 +52,13 @@ export function applyStatusBarColor(color: string, metaOnlyColor?: string) {
 
   lastAppliedMetaColor = resolvedMetaColor;
   lastAppliedBodyColor = resolvedBodyColor;
-  lastAppliedAppleStyle = "black-translucent";
+  lastAppliedAppleStyle = "black";
 
   META_NAMES.forEach((name) => upsertMeta(name, resolvedMetaColor));
 
-  // Mantém edge-to-edge com barra translúcida consistente ao index.html e sincroniza
-  // a cor sólida de fundo em html, body e #root em ambos os temas (claro e escuro).
-  upsertMeta("apple-mobile-web-app-status-bar-style", "black-translucent");
+  // Barra de status opaca (preta) para eliminar a banda translúcida/desfocada
+  // no topo em apps instalados na Home Screen do iOS (WebKit bug 301994).
+  upsertMeta("apple-mobile-web-app-status-bar-style", "black");
   document.documentElement.style.backgroundColor = resolvedBodyColor;
   if (document.body) document.body.style.backgroundColor = resolvedBodyColor;
   const rootEl = document.getElementById("root");

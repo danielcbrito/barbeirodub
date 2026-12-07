@@ -296,11 +296,11 @@ export function AppMobileBottomBar({
     <nav
       aria-label="Navegação do aplicativo"
       style={{
-        bottom: "max(calc(env(safe-area-inset-bottom, 0px) - 6px), 10px)",
+        bottom: "max(calc(env(safe-area-inset-bottom, 0px) - 10px), 8px)",
         WebkitBackdropFilter: "blur(16px) saturate(180%)",
         backdropFilter: "blur(16px) saturate(180%)",
       }}
-      className="fixed left-2.5 right-2.5 mx-auto max-w-[468px] z-[60] h-[80px] p-1.5 rounded-full border border-black/[0.08] dark:border-white/15 shadow-[0_12px_36px_rgba(0,0,0,0.12),inset_0_1px_1px_rgba(255,255,255,0.65)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.16)] bg-white/95 dark:bg-[#141418]/95 select-none"
+      className="fixed left-2.5 right-2.5 mx-auto max-w-[468px] z-[60] h-[88px] p-1.5 rounded-full border border-black/[0.08] dark:border-white/15 shadow-[0_12px_36px_rgba(0,0,0,0.12),inset_0_1px_1px_rgba(255,255,255,0.65)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.16)] bg-white/95 dark:bg-[#141418]/95 select-none"
     >
       <div className="relative grid grid-cols-4 items-center w-full h-full">
         {/* Indicador líquido deslizante estilo iOS */}
@@ -369,7 +369,7 @@ export function AppMobileBottomBar({
                     active={isItemActive}
                     strokeWidth={isItemActive ? 2.3 : 2.05}
                     className={cn(
-                      "shrink-0 block w-[25px] h-[25px] transition-colors duration-200",
+                      "shrink-0 block w-[29px] h-[29px] transition-colors duration-200",
                       isItemActive
                         ? "text-[#09090b] dark:text-white"
                         : "text-foreground/75 dark:text-white/75"

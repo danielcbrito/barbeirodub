@@ -372,13 +372,13 @@ export function BarberDashboard({
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
           <NotificationBell
             userId={barberContext.userId}
-            className="w-11 h-11 rounded-full bg-card border border-border/40 flex items-center justify-center hover:bg-secondary/80 transition-all active:scale-95 shadow-xs"
+            className="w-12 h-12 rounded-full bg-card border border-border/40 flex items-center justify-center hover:bg-secondary/80 transition-all active:scale-95 shadow-xs"
             iconClassName="w-5 h-5 text-foreground"
           />
           <button
             onClick={() => navigate(`${basePath}/perfil`)}
             aria-label="Perfil"
-            className="w-11 h-11 rounded-full overflow-hidden border border-border/40 bg-secondary/50 flex items-center justify-center text-xs font-bold text-foreground shadow-xs active:scale-95 transition-all hover:ring-2 hover:ring-foreground/20 cursor-pointer"
+            className="w-12 h-12 rounded-full overflow-hidden border border-border/40 bg-secondary/50 flex items-center justify-center text-xs font-bold text-foreground shadow-xs active:scale-95 transition-all hover:ring-2 hover:ring-foreground/20 cursor-pointer"
           >
             {avatarUrl ? (
               <img
