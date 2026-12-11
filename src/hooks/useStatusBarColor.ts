@@ -56,9 +56,12 @@ export function applyStatusBarColor(color: string, metaOnlyColor?: string) {
 
   META_NAMES.forEach((name) => upsertMeta(name, resolvedMetaColor));
 
-  // Barra de status opaca (preta) para eliminar a banda translúcida/desfocada
-  // no topo em apps instalados na Home Screen do iOS (WebKit bug 301994).
-  upsertMeta("apple-mobile-web-app-status-bar-style", "black");
+  // Barra de status translúcida para permitir que o conteúdo da aplicação
+  // se estenda por trás dos indicadores do sistema (horário, Dynamic Island,
+  // sinal, Wi-Fi, bateria) em apps instalados na Tela de Início do iOS,
+  // com viewport-fit=cover. O conteúdo sólido por trás evita efeito de
+  // vidro fosco ou camada desfocada (WebKit bug 301994).
+  upsertMeta("apple-mobile-web-app-status-bar-style", "black-translucent");
   document.documentElement.style.backgroundColor = resolvedBodyColor;
   if (document.body) document.body.style.backgroundColor = resolvedBodyColor;
   const rootEl = document.getElementById("root");

@@ -300,7 +300,7 @@ export function AppMobileBottomBar({
         WebkitBackdropFilter: "blur(8px) saturate(150%)",
         backdropFilter: "blur(8px) saturate(150%)",
       }}
-      className="fixed left-2.5 right-2.5 mx-auto max-w-[468px] z-[60] h-[66px] p-1 rounded-full border border-black/[0.06] dark:border-white/12 shadow-[0_8px_24px_rgba(0,0,0,0.07),inset_0_1px_1px_rgba(255,255,255,0.5)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.22),inset_0_1px_1px_rgba(255,255,255,0.05)] bg-white/95 dark:bg-[#141418]/95 select-none"
+      className="fixed left-5 right-5 mx-auto max-w-[440px] z-[60] h-[66px] p-1 rounded-full border border-black/[0.06] dark:border-white/12 shadow-[0_8px_24px_rgba(0,0,0,0.07),inset_0_1px_1px_rgba(255,255,255,0.5)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.22),inset_0_1px_1px_rgba(255,255,255,0.05)] bg-white/95 dark:bg-[#141418]/95 select-none"
     >
       <div className="relative grid grid-cols-4 items-center w-full h-full">
         {/* Indicador líquido deslizante estilo iOS */}
