@@ -44,9 +44,9 @@ export default function MobileShell() {
       className="mx-auto w-full max-w-lg antialiased overflow-x-hidden bg-background text-foreground"
       style={{
         minHeight: "var(--app-height, 100dvh)",
-        // Reserva a área da status bar (notch/dynamic island no iPhone)
-        // exceto em rotas imersivas e financeiras, que gerenciam o topo por conta própria.
-        paddingTop: (isImmersiveRoute || isFinancialRoute) ? 0 : "var(--app-safe-top, env(safe-area-inset-top, 0px))",
+        // Fundo cobre toda a área por trás da status bar (notch/dynamic island no iPhone)
+        // em todas as rotas; o conteúdo interno gerencia seu próprio recorte de notch.
+        paddingTop: 0,
         paddingBottom: "calc(6rem + var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)))",
       }}
     >

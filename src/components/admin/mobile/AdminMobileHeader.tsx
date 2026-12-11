@@ -29,10 +29,10 @@ export function AdminMobileHeader({
           {/* Logo + Título */}
           <div className="flex items-center gap-3">
             <div className="relative">
-              <img 
-                src={logoDub} 
-                alt="DUB" 
-                className="w-9 h-9 object-contain drop-shadow-[0_0_6px_rgba(239,68,68,0.3)]" 
+              <img
+                src={logoDub}
+                alt="DUB"
+                className="w-9 h-9 object-contain"
               />
               <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 rounded-full border-2 border-background shadow-[0_0_6px_rgba(16,185,129,0.5)]" />
             </div>

@@ -350,7 +350,7 @@ export function BarberDashboard({
     <div
       className="w-full max-w-5xl mx-auto px-4 sm:px-6 space-y-4 select-none"
       style={{
-        paddingTop: "max(calc(var(--app-safe-top, env(safe-area-inset-top, 0px)) + 0.5rem), 0.75rem)",
+        paddingTop: "env(safe-area-inset-top, 0px)",
         paddingBottom: "calc(7.5rem + var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)))",
       }}
     >
