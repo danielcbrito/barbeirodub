@@ -484,7 +484,7 @@ const Admin = () => {
   // ========== LAYOUT MOBILE ==========
   if (isMobile) {
     return (
-      <div className="relative min-h-app w-full bg-background">
+      <div className={cn("relative min-h-app w-full", isProfileRoute ? "bg-transparent" : "bg-background")}>
         {/* Drawer Menu */}
         <AdminMobileDrawer
           isOpen={isDrawerOpen}
@@ -495,7 +495,8 @@ const Admin = () => {
         {/* Conteúdo Principal - padding otimizado para mobile */}
         <main
           className={cn(
-            isImmersiveRoute && !isCarteiraRoute && !isFinanceiroRoute ? "relative min-h-screen bg-background" : "relative min-h-[calc(100vh-56px)] bg-background",
+            isImmersiveRoute && !isCarteiraRoute && !isFinanceiroRoute ? "relative min-h-screen" : "relative min-h-[calc(100vh-56px)]",
+            isProfileRoute ? "bg-transparent" : "bg-background",
             (isOnMainTab || (isImmersiveRoute && !isCarteiraRoute && !isFinanceiroRoute)) && "pb-0"
           )}
           style={

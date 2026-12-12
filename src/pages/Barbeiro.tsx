@@ -898,8 +898,9 @@ const Barbeiro = () => {
 
   // ========== LAYOUT MOBILE ==========
   if (isMobile) {
+    const isProfileView = location.pathname.includes("/perfil");
     return (
-      <div className="flex flex-col min-h-app w-full bg-background">
+      <div className={cn("flex flex-col min-h-app w-full", isProfileView ? "bg-transparent" : "bg-background")}>
         {/* Modal de pendências de configuração */}
         <PendingSetupModal
           open={pendingSetupOpen}
@@ -941,7 +942,8 @@ const Barbeiro = () => {
         {/* Conteúdo Principal */}
         <main
           className={cn(
-            "flex-1 min-h-0 bg-background",
+            "flex-1 min-h-0",
+            isProfileView ? "bg-transparent" : "bg-background",
             (isOnMainTab || location.pathname.includes("/barbeiro/promocoes") || location.pathname.includes("/agenda") || location.pathname.includes("/disparo") || location.pathname.includes("/config-barbearia") || location.pathname.includes("/whatsapp") || location.pathname.includes("/instagram") || location.pathname.includes("/relatorios") || location.pathname.includes("/perfil")) && "pb-0"
           )}
           style={

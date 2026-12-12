@@ -20,7 +20,7 @@
 
     <!-- PWA iOS -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Barbeiros" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-touch-fullscreen" content="yes" />
@@ -68,7 +68,14 @@
         var brand = isWelcome ? '#FAF5F2' : (activeTheme === 'dark' ? '#0f0f0f' : '#FAFAFA');
         var isProfile = window.location.pathname.slice(-7) === '/perfil';
         var metaBrand = isProfile ? '#141418' : brand;
-        document.documentElement.style.backgroundColor = brand;
+        if (isProfile) {
+          document.documentElement.style.backgroundColor = '#141418';
+          document.documentElement.style.backgroundImage =
+            'linear-gradient(to bottom, #141418 0px, #141418 185px, ' + brand + ' 185px, ' + brand + ' 100%)';
+        } else {
+          document.documentElement.style.backgroundColor = brand;
+          document.documentElement.style.backgroundImage = 'none';
+        }
         var metas = [
           'theme-color',
           'msapplication-navbutton-color',
@@ -80,9 +87,10 @@
         });
         if (activeTheme === 'dark') document.documentElement.classList.add('dark');
         else document.documentElement.classList.add('light');
-        if (document.body) document.body.style.backgroundColor = brand;
+        var bodyBrand = isProfile ? 'transparent' : brand;
+        if (document.body) document.body.style.backgroundColor = bodyBrand;
         else document.addEventListener('DOMContentLoaded', function () {
-          document.body.style.backgroundColor = brand;
+          document.body.style.backgroundColor = bodyBrand;
         });
       })();
     </script>

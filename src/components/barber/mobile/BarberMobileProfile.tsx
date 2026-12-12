@@ -318,12 +318,7 @@ export function BarberMobileProfile({
 
   return (
     <>
-      <div
-        className="min-h-[var(--app-height,100dvh)] bg-background text-foreground"
-        style={{
-          paddingBottom: "calc(6.75rem + var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)))",
-        }}
-      >
+      <div className="min-h-[var(--app-height,100vh)] flex flex-col bg-transparent text-foreground">
         {/* ═══ BANNER FULL-BLEED NO TOPO (até a borda física atrás da barra de status) ═══ */}
         <div className="relative isolate bg-[#141418]">
           <div
@@ -334,6 +329,8 @@ export function BarberMobileProfile({
               <img
                 src={bannerUrl}
                 alt="Banner da barbearia"
+                loading="eager"
+                decoding="sync"
                 className="w-full h-full object-cover select-none pointer-events-none block"
                 style={{ objectPosition: "center" }}
                 draggable={false}
@@ -361,6 +358,14 @@ export function BarberMobileProfile({
             </button>
           )}
         </div>
+
+        {/* ═══ CORPO DO PERFIL ABAIXO DO BANNER ═══ */}
+        <div
+          className="relative z-[1] flex-1 bg-background"
+          style={{
+            paddingBottom: "calc(6.75rem + var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)))",
+          }}
+        >
 
         {/* ═══ HEADER ABAIXO DO BANNER — nome 100% abaixo da imagem de capa e avatar destacado (84px) ═══ */}
         <div className="relative px-5 pt-0 pb-2">
@@ -610,6 +615,7 @@ export function BarberMobileProfile({
 
             <ThemeSegmentedToggle />
           </div>
+        </div>
         </div>
       </div>
 

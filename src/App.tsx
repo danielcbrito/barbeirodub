@@ -13,7 +13,7 @@ import { captureReferralFromUrl } from "@/lib/referral";
 import { useRefreshRequired } from "@/hooks/useRefreshRequired";
 import { RefreshRequiredScreen } from "@/components/RefreshRequiredScreen";
 import { ScrollRestoration } from "@/components/layout/ScrollRestoration";
-import { applyStatusBarColor } from "@/hooks/useStatusBarColor";
+import { applyStatusBarColor, syncStatusBarForPath } from "@/hooks/useStatusBarColor";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { LoadingScreen } from "@/components/shared/LoadingScreen";
 import { InstallPwaPrompt } from "@/components/pwa/InstallPwaPrompt";
@@ -141,14 +141,7 @@ function QueryCacheHousekeeping() {
 function AppStatusBarSync() {
   useEffect(() => {
     const sync = () => {
-      const path = typeof window !== "undefined" ? window.location.pathname : "";
-      if (path === "/") {
-        applyStatusBarColor("#FAF5F2");
-      } else if (path.endsWith("/perfil")) {
-        applyStatusBarColor("app-background", "#141418");
-      } else {
-        applyStatusBarColor("app-background");
-      }
+      syncStatusBarForPath();
     };
 
     sync();
@@ -298,11 +291,7 @@ function AppRoutes() {
         if (rootEl.style.colorScheme !== "light") rootEl.style.colorScheme = "light";
       }
 
-      if (location.pathname.endsWith("/perfil")) {
-        applyStatusBarColor("app-background", "#141418");
-      } else {
-        applyStatusBarColor("app-background");
-      }
+      syncStatusBarForPath(location.pathname);
     }
   }, [location.pathname]);
 

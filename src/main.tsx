@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
+import { syncStatusBarForPath } from "@/hooks/useStatusBarColor";
 
 // Não registramos mais /sw.js no boot do app.
 // Ele agora é apenas um kill-switch para limpar caches antigos que causavam
@@ -58,9 +59,6 @@ const isAndroid = /Android/.test(ua);
 const isStandalone =
   window.matchMedia?.("(display-mode: standalone)").matches ||
   (navigator as any).standalone === true;
-
-const DARK_APP_BACKGROUND = "#0f0f0f";
-const LIGHT_APP_BACKGROUND = "#FAFAFA";
 
 const platformClass = isIOS
   ? (isStandalone ? "platform-ios-pwa" : "platform-ios-browser")
@@ -187,23 +185,8 @@ if (window.visualViewport) {
   });
 }
 
-// Mantém o background inline de <html>/<body> em sincronia com o tema ativo.
-const syncThemeBackground = () => {
-  const isDark = document.documentElement.classList.contains("dark");
-  const color = isDark ? DARK_APP_BACKGROUND : LIGHT_APP_BACKGROUND;
-  document.documentElement.style.backgroundColor = color;
-  if (document.body) document.body.style.backgroundColor = color;
-  const rootEl = document.getElementById("root");
-  if (rootEl) rootEl.style.backgroundColor = color;
-
-  ["theme-color", "msapplication-navbutton-color", "msapplication-TileColor"].forEach((name) => {
-    const meta = document.querySelector(`meta[name="${name}"]`);
-    if (meta) meta.setAttribute("content", color);
-  });
-};
-syncThemeBackground();
-const themeObserver = new MutationObserver(syncThemeBackground);
-themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+// Sincroniza <html>/<body>/<meta theme-color> com o tema e a rota atual sem sobrescrever /perfil.
+syncStatusBarForPath();
 
 createRoot(document.getElementById("root")!).render(<App />);
 

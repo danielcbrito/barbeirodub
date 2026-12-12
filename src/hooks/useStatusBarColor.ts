@@ -3,6 +3,8 @@ import { useIsTabActive } from "@/contexts/TabVisibilityContext";
 
 const DEFAULT_COLOR = "#FAFAFA";
 const DARK_APP_COLOR = "#0f0f0f";
+const WELCOME_COLOR = "#FAF5F2";
+const PROFILE_BANNER_COLOR = "#141418";
 
 const META_NAMES = [
   "theme-color",
@@ -31,6 +33,8 @@ function upsertMeta(name: string, content: string) {
 }
 
 let lastAppliedMetaColor: string | null = null;
+let lastAppliedHtmlColor: string | null = null;
+let lastAppliedHtmlImage: string | null = null;
 let lastAppliedBodyColor: string | null = null;
 let lastAppliedAppleStyle: string | null = null;
 
@@ -41,32 +45,50 @@ export function applyStatusBarColor(color: string, metaOnlyColor?: string) {
     ? (metaOnlyColor === "app-background" ? resolveAppBackground() : metaOnlyColor)
     : resolvedBodyColor;
 
+  const hasSplitTopBanner = resolvedMetaColor !== resolvedBodyColor;
+  const nextHtmlColor = hasSplitTopBanner ? resolvedMetaColor : resolvedBodyColor;
+  const nextHtmlImage = hasSplitTopBanner
+    ? `linear-gradient(to bottom, ${resolvedMetaColor} 0px, ${resolvedMetaColor} 185px, ${resolvedBodyColor} 185px, ${resolvedBodyColor} 100%)`
+    : "none";
+  const nextBodyColor = hasSplitTopBanner ? "transparent" : resolvedBodyColor;
+  const nextAppleStyle = "black-translucent";
+
   if (
     lastAppliedMetaColor === resolvedMetaColor &&
-    lastAppliedBodyColor === resolvedBodyColor &&
-    lastAppliedAppleStyle === "black" &&
-    document.documentElement.style.backgroundColor === resolvedBodyColor
+    lastAppliedHtmlColor === nextHtmlColor &&
+    lastAppliedHtmlImage === nextHtmlImage &&
+    lastAppliedBodyColor === nextBodyColor &&
+    lastAppliedAppleStyle === nextAppleStyle
   ) {
     return;
   }
 
   lastAppliedMetaColor = resolvedMetaColor;
-  lastAppliedBodyColor = resolvedBodyColor;
-  lastAppliedAppleStyle = "black";
+  lastAppliedHtmlColor = nextHtmlColor;
+  lastAppliedHtmlImage = nextHtmlImage;
+  lastAppliedBodyColor = nextBodyColor;
+  lastAppliedAppleStyle = nextAppleStyle;
 
   META_NAMES.forEach((name) => upsertMeta(name, resolvedMetaColor));
+  upsertMeta("apple-mobile-web-app-status-bar-style", nextAppleStyle);
 
-  // Barra de status opaca preta em apps instalados na Tela de Início do iOS
-  // (standalone PWA com viewport-fit=cover). Usar "black" em vez de
-  // "black-translucent" elimina a camada translúcida/desfocada que aparecia
-  // como faixa esbranquiçada/acinzentada no topo da tela, atrás dos
-  // indicadores de sistema (horário, Dynamic Island, sinal, Wi-Fi, bateria).
-  // Os indicadores permanecem visíveis em branco sobre o fundo preto.
-  upsertMeta("apple-mobile-web-app-status-bar-style", "black");
-  document.documentElement.style.backgroundColor = resolvedBodyColor;
-  if (document.body) document.body.style.backgroundColor = resolvedBodyColor;
+  document.documentElement.style.backgroundColor = nextHtmlColor;
+  document.documentElement.style.backgroundImage = nextHtmlImage;
+  if (document.body) document.body.style.backgroundColor = nextBodyColor;
   const rootEl = document.getElementById("root");
-  if (rootEl) rootEl.style.backgroundColor = resolvedBodyColor;
+  if (rootEl) rootEl.style.backgroundColor = nextBodyColor;
+}
+
+export function syncStatusBarForPath(pathname?: string) {
+  if (typeof window === "undefined") return;
+  const path = pathname ?? window.location.pathname;
+  if (path === "/") {
+    applyStatusBarColor(WELCOME_COLOR);
+  } else if (path.endsWith("/perfil")) {
+    applyStatusBarColor("app-background", PROFILE_BANNER_COLOR);
+  } else {
+    applyStatusBarColor("app-background");
+  }
 }
 
 /**

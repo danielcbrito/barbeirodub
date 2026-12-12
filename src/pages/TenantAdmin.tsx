@@ -535,8 +535,13 @@ const TenantAdmin = () => {
 
   // ========== LAYOUT MOBILE ==========
   if (isMobile) {
+    const isProfileView = location.pathname.includes("/perfil");
     return (
-      <div className={`relative w-full bg-background ${isSubscriptionRoute ? "h-[var(--app-height,100dvh)] flex flex-col overflow-hidden" : "min-h-[var(--app-height,100dvh)]"}`}>
+      <div className={cn(
+        "relative w-full",
+        isProfileView ? "bg-transparent" : "bg-background",
+        isSubscriptionRoute ? "h-[var(--app-height,100dvh)] flex flex-col overflow-hidden" : "min-h-[var(--app-height,100dvh)]"
+      )}>
         {/* Modal de pendências de configuração */}
         <PendingSetupModal
           open={pendingSetupOpen}
@@ -582,7 +587,8 @@ const TenantAdmin = () => {
         ) : (
           <main
             className={cn(
-              "relative min-h-[calc(100vh-56px)] bg-background",
+              "relative min-h-[calc(100vh-56px)]",
+              isProfileView ? "bg-transparent" : "bg-background",
               isOnMainTab && "pb-0",
               (location.pathname.includes("/tenant/admin/promocoes") || location.pathname.includes("/disparo")) && "pb-0 overflow-hidden"
             )}
