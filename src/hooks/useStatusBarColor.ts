@@ -36,7 +36,6 @@ let lastAppliedMetaColor: string | null = null;
 let lastAppliedHtmlColor: string | null = null;
 let lastAppliedHtmlImage: string | null = null;
 let lastAppliedBodyColor: string | null = null;
-let lastAppliedAppleStyle: string | null = null;
 
 export function applyStatusBarColor(color: string, metaOnlyColor?: string) {
   if (typeof document === "undefined") return;
@@ -51,14 +50,11 @@ export function applyStatusBarColor(color: string, metaOnlyColor?: string) {
     ? `linear-gradient(to bottom, ${resolvedMetaColor} 0px, ${resolvedMetaColor} 185px, ${resolvedBodyColor} 185px, ${resolvedBodyColor} 100%)`
     : "none";
   const nextBodyColor = hasSplitTopBanner ? "transparent" : resolvedBodyColor;
-  const nextAppleStyle = "black";
-
   if (
     lastAppliedMetaColor === resolvedMetaColor &&
     lastAppliedHtmlColor === nextHtmlColor &&
     lastAppliedHtmlImage === nextHtmlImage &&
-    lastAppliedBodyColor === nextBodyColor &&
-    lastAppliedAppleStyle === nextAppleStyle
+    lastAppliedBodyColor === nextBodyColor
   ) {
     return;
   }
@@ -67,10 +63,8 @@ export function applyStatusBarColor(color: string, metaOnlyColor?: string) {
   lastAppliedHtmlColor = nextHtmlColor;
   lastAppliedHtmlImage = nextHtmlImage;
   lastAppliedBodyColor = nextBodyColor;
-  lastAppliedAppleStyle = nextAppleStyle;
 
   META_NAMES.forEach((name) => upsertMeta(name, resolvedMetaColor));
-  upsertMeta("apple-mobile-web-app-status-bar-style", nextAppleStyle);
 
   document.documentElement.style.backgroundColor = nextHtmlColor;
   document.documentElement.style.backgroundImage = nextHtmlImage;
