@@ -132,6 +132,14 @@ const Index = () => {
           colorScheme: "light",
         }}
       >
+        {/* Superfície superior opaca para o WebKit fixedContainerEdges reconhecer em PWA iOS */}
+        <div
+          className="fixed top-0 left-0 right-0 z-[0]"
+          style={{
+            height: "calc(env(safe-area-inset-top, 0px) + 44px)",
+            backgroundColor: "#EAF1F7",
+          }}
+        />
         {/* Luzes difusas sutis para profundidade do gradiente claro */}
         <div className="absolute -top-20 -left-16 w-96 h-96 bg-[#DEEAF5]/50 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -top-20 -right-16 w-96 h-96 bg-[#FDF1E8]/40 rounded-full blur-3xl pointer-events-none" />
