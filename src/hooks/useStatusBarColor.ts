@@ -51,7 +51,7 @@ export function applyStatusBarColor(color: string, metaOnlyColor?: string) {
     ? `linear-gradient(to bottom, ${resolvedMetaColor} 0px, ${resolvedMetaColor} 185px, ${resolvedBodyColor} 185px, ${resolvedBodyColor} 100%)`
     : "none";
   const nextBodyColor = hasSplitTopBanner ? "transparent" : resolvedBodyColor;
-  const nextAppleStyle = "black-translucent";
+  const nextAppleStyle = "black";
 
   if (
     lastAppliedMetaColor === resolvedMetaColor &&
