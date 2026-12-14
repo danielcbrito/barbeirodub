@@ -6,7 +6,7 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
-import { useEffect, lazy as reactLazy, Suspense } from "react";
+import { useEffect, useState, lazy as reactLazy, Suspense } from "react";
 import { useMaintenanceMode } from "@/hooks/useMaintenanceMode";
 import { MaintenanceWarningBanner } from "@/components/MaintenanceWarningBanner";
 import { captureReferralFromUrl } from "@/lib/referral";
@@ -265,6 +265,28 @@ function MaintenanceWrapper({ children }: { children: React.ReactNode }) {
 function AppRoutes() {
   const { showRefreshOverlay, handleRefresh } = useRefreshRequired();
   const location = useLocation();
+  const [surfaceColor, setSurfaceColor] = useState("#FAFAFA");
+
+  // Superfície opaca fixa no topo para o WebKit fixedContainerEdges (PWA iOS).
+  // Evita a faixa sombreada/desfocada atrás do relógio, sinal e bateria da
+  // status bar. A cor combina com o fundo de cada rota.
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const path = location.pathname;
+    const isDark = document.documentElement.classList.contains("dark");
+    const isProfile = /\/perfil(\/|$)/.test(path);
+    const isFinancial = /carteira|financeiro/.test(path);
+
+    if (isProfile) {
+      setSurfaceColor("#141418");
+    } else if (isFinancial) {
+      setSurfaceColor("#144439");
+    } else if (isDark) {
+      setSurfaceColor("#0f0f0f");
+    } else {
+      setSurfaceColor("#FAFAFA");
+    }
+  }, [location.pathname]);
 
   // Sincronização inteligente de tema por rota:
   // - Na Landing Page ("/"): SEMPRE força a versão branca (tema claro), garantindo contraste e legibilidade perfeita.
@@ -302,6 +324,16 @@ function AppRoutes() {
 
   return (
     <>
+      {/* Superfície opaca fixa no topo (WebKit fixedContainerEdges) — sem sombra/blur da status bar */}
+      {location.pathname !== "/" && (
+        <div
+          className="fixed top-0 left-0 right-0 z-[35]"
+          style={{
+            height: `env(safe-area-inset-top, 0px)`,
+            backgroundColor: surfaceColor,
+          }}
+        />
+      )}
       {showRefreshOverlay && <RefreshRequiredScreen onRefresh={handleRefresh} />}
       <MaintenanceWrapper>
         <Suspense fallback={<LoadingScreen message="Carregando..." />}>
