@@ -1,22 +1,22 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { 
-  format, 
-  addDays, 
-  subDays, 
-  isToday, 
-  isSameDay, 
-  startOfMonth, 
-  endOfMonth, 
-  eachDayOfInterval, 
-  addMonths, 
-  subMonths, 
-  isSameMonth 
+import {
+  format,
+  addDays,
+  subDays,
+  isToday,
+  isSameDay,
+  startOfMonth,
+  endOfMonth,
+  eachDayOfInterval,
+  addMonths,
+  subMonths,
+  isSameMonth
 } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { 
-  Calendar, 
-  Clock, 
+import {
+  Calendar,
+  Clock,
   Scissors,
   Plus,
   Crown,
@@ -163,7 +163,7 @@ const getPaymentBadge = (apt: { tipo_agendamento: string | null; payment_method:
 };
 
 const MONTH_NAMES = [
-  "Jan", "Fev", "Mar", "Abr", "Mai", "Jun", 
+  "Jan", "Fev", "Mar", "Abr", "Mai", "Jun",
   "Jul", "Ago", "Set", "Out", "Nov", "Dez"
 ];
 
@@ -505,8 +505,8 @@ export function AdminMobileAgenda({
                 profile: displayName
                   ? { nome: displayName, telefone: apt.profile?.telefone ?? undefined }
                   : apt.profile
-                  ? { nome: apt.profile.nome, telefone: apt.profile.telefone ?? undefined }
-                  : null,
+                    ? { nome: apt.profile.nome, telefone: apt.profile.telefone ?? undefined }
+                    : null,
                 servico: apt.servico || null,
               } as MobileAppointment;
             });
@@ -731,7 +731,7 @@ export function AdminMobileAgenda({
       if (channel) {
         try {
           supabase.removeChannel(channel);
-        } catch {}
+        } catch { }
       }
       window.removeEventListener('agenda-refresh', handleHeaderRefresh);
     };
@@ -876,7 +876,7 @@ export function AdminMobileAgenda({
   return (
     <div className="admin-mobile-agenda flex flex-col bg-background relative w-full h-dvh" style={{ height: '100dvh' }}>
       {/* ══════ HEADER FIXO: NAVEGAÇÃO E CARROSSEL DE DATAS ESTILO APPLE HIG (CORES DA MARCA: VERMELHO/PRETO/BRANCO) ══════ */}
-      <div 
+      <div
         className="flex-shrink-0 z-20 bg-background pb-2.5 relative border-b border-border/15"
         style={{
           paddingTop: "max(calc(var(--app-safe-top, env(safe-area-inset-top, 0px)) + 0.5rem), 1rem)",
@@ -1017,7 +1017,7 @@ export function AdminMobileAgenda({
       </div>
 
       {/* ══════ ÁREA SCROLLÁVEL: DATA, CONTAGEM E BOTÃO SOBEM JUNTOS AO ROLAR A TELA ══════ */}
-      <div 
+      <div
         data-agenda-scroll
         className="flex-1 min-h-0 overflow-y-auto overscroll-contain pt-2"
         style={{
@@ -1034,8 +1034,8 @@ export function AdminMobileAgenda({
               {appointments.length === 0
                 ? "Nenhum agendamento"
                 : appointments.length === 1
-                ? "1 agendamento"
-                : `${appointments.length} agendamentos`}
+                  ? "1 agendamento"
+                  : `${appointments.length} agendamentos`}
             </p>
           </div>
 
@@ -1099,218 +1099,218 @@ export function AdminMobileAgenda({
           /* ══════ LISTA DE AGENDAMENTOS: PADRÃO APPLE HIG, MINIMALISTA, SÉRIO E MODERNO COM EFEITO VIDRO ══════ */
           <>
             <div className="px-4 space-y-2 mt-0.5">
-            {appointments.map((apt) => {
-              if (!apt) return null;
-              const statusConfig = getStatusConfig(apt.status, apt.barbeiro_confirmou);
-              const paymentBadge = getPaymentBadge(apt);
-              const PayIcon = paymentBadge.icon;
-              const isPlan = apt.tipo_agendamento === "plano" || apt.payment_method === "plano";
-              const isFree = Boolean(apt.is_free);
-              const duration = apt.duracao || apt.servico?.duracao_minutos || 30;
-              const rawHora = apt.hora || "00:00";
-              const horaFormatted = rawHora.slice(0, 5);
+              {appointments.map((apt) => {
+                if (!apt) return null;
+                const statusConfig = getStatusConfig(apt.status, apt.barbeiro_confirmou);
+                const paymentBadge = getPaymentBadge(apt);
+                const PayIcon = paymentBadge.icon;
+                const isPlan = apt.tipo_agendamento === "plano" || apt.payment_method === "plano";
+                const isFree = Boolean(apt.is_free);
+                const duration = apt.duracao || apt.servico?.duracao_minutos || 30;
+                const rawHora = apt.hora || "00:00";
+                const horaFormatted = rawHora.slice(0, 5);
 
-              const st = (apt.status || "").toLowerCase().trim();
-              const isCompleted = st === "completed";
-              const isCancelled = st === "cancelled" || st === "cancelled_by_admin" || st === "cancelled_by_user" || st === "excluido";
-              const isNoShow = st === "no_show" || st === "nao_veio" || st === "faltou" || st === "no-show" || st.includes("show") || st.includes("falta");
+                const st = (apt.status || "").toLowerCase().trim();
+                const isCompleted = st === "completed";
+                const isCancelled = st === "cancelled" || st === "cancelled_by_admin" || st === "cancelled_by_user" || st === "excluido";
+                const isNoShow = st === "no_show" || st === "nao_veio" || st === "faltou" || st === "no-show" || st.includes("show") || st.includes("falta");
 
-              const isViewingToday = isToday(selectedDate);
-              const [h, m] = rawHora.split(':').map(Number);
-              const startMinutes = (h || 0) * 60 + (m || 0);
-              const endMinutes = startMinutes + duration;
-              const isPastTime = isViewingToday && endMinutes <= currentMinutesNow;
+                const isViewingToday = isToday(selectedDate);
+                const [h, m] = rawHora.split(':').map(Number);
+                const startMinutes = (h || 0) * 60 + (m || 0);
+                const endMinutes = startMinutes + duration;
+                const isPastTime = isViewingToday && endMinutes <= currentMinutesNow;
 
-              // Card fica atenuado/transparente se concluído, cancelado, faltou ou horário já decorrido
-              const isMuted = isCompleted || isCancelled || isNoShow || isPastTime;
+                // Card fica atenuado/transparente se concluído, cancelado, faltou ou horário já decorrido
+                const isMuted = isCompleted || isCancelled || isNoShow || isPastTime;
 
-              const clientName = resolveClienteDisplayName(
-                apt.observacoes,
-                apt.profile?.nome,
-                "Cliente",
-                apt.cliente_nome,
-                apt.barbeiro_apelido
-              );
-              const serviceName = (() => {
-                if (apt.observacoes?.startsWith("Serviços:")) {
-                  return apt.observacoes.split(".")[0].replace("Serviços: ", "");
-                }
-                const sName = apt.servico?.nome || "Serviço";
-                const sDur = apt.servico?.duracao_minutos || 0;
-                const aDur = (apt as any).duracao || 0;
-                if (sDur > 0 && aDur > sDur) {
-                  const qty = Math.round(aDur / sDur);
-                  if (qty > 1) return `${qty}x ${sName}`;
-                }
-                return sName;
-              })();
+                const clientName = resolveClienteDisplayName(
+                  apt.observacoes,
+                  apt.profile?.nome,
+                  "Cliente",
+                  apt.cliente_nome,
+                  apt.barbeiro_apelido
+                );
+                const serviceName = (() => {
+                  if (apt.observacoes?.startsWith("Serviços:")) {
+                    return apt.observacoes.split(".")[0].replace("Serviços: ", "");
+                  }
+                  const sName = apt.servico?.nome || "Serviço";
+                  const sDur = apt.servico?.duracao_minutos || 0;
+                  const aDur = (apt as any).duracao || 0;
+                  if (sDur > 0 && aDur > sDur) {
+                    const qty = Math.round(aDur / sDur);
+                    if (qty > 1) return `${qty}x ${sName}`;
+                  }
+                  return sName;
+                })();
 
-              // Contagem do plano (ex: 2/4)
-              const planUsageCount = apt.planUsage
-                ? `${apt.planUsage.used}/${apt.planUsage.limit}`
-                : "2/4";
+                // Contagem do plano (ex: 2/4)
+                const planUsageCount = apt.planUsage
+                  ? `${apt.planUsage.used}/${apt.planUsage.limit}`
+                  : "2/4";
 
-              // Pisca o horário SE E SOMENTE SE estiver cortando agora
-              const isCuttingNow =
-                isViewingToday &&
-                !isMuted &&
-                currentMinutesNow >= startMinutes &&
-                currentMinutesNow < endMinutes;
+                // Pisca o horário SE E SOMENTE SE estiver cortando agora
+                const isCuttingNow =
+                  isViewingToday &&
+                  !isMuted &&
+                  currentMinutesNow >= startMinutes &&
+                  currentMinutesNow < endMinutes;
 
-              const precoFormatted = typeof apt.preco === 'number' && !isNaN(apt.preco)
-                ? apt.preco.toFixed(2).replace('.', ',')
-                : '0,00';
+                const precoFormatted = typeof apt.preco === 'number' && !isNaN(apt.preco)
+                  ? apt.preco.toFixed(2).replace('.', ',')
+                  : '0,00';
 
-              const debtInfo = extractDebtFromAppointment(apt);
-              const feeBadge = getCancellationFeeBadge(apt, feeMap);
+                const debtInfo = extractDebtFromAppointment(apt);
+                const feeBadge = getCancellationFeeBadge(apt, feeMap);
 
-              return (
-                <div
-                  key={apt.id}
-                  onClick={() => {
-                    saveAgendaSelectedDate(selectedDate);
-                    onAppointmentClick?.(apt);
-                  }}
-                  style={{ opacity: isMuted ? 0.45 : 1 }}
-                  className={cn(
-                    "w-full rounded-2xl border transition-[background-color,transform,opacity] duration-150 cursor-pointer p-3 sm:p-3.5 flex items-center gap-3",
-                    isMuted
-                      ? "border-border/20 dark:border-white/[0.04] bg-card/55 dark:bg-white/[0.025] shadow-none"
-                      : "border-border/45 dark:border-white/[0.08] bg-card dark:bg-[#17171B] hover:bg-card/90 dark:hover:bg-[#1E1E24] shadow-[0_2px_10px_rgba(0,0,0,0.03)] dark:shadow-[0_2px_14px_rgba(0,0,0,0.22)] active:scale-[0.99] active:opacity-80"
-                  )}
-                >
-                  {/* Coluna de Horário da Agenda (Esquerda) limpa, sem caixa/fundo por trás */}
-                  <div className="w-[52px] shrink-0 flex flex-col items-center justify-center text-center">
-                    <span
-                      style={
-                        isCuttingNow
-                          ? {
+                return (
+                  <div
+                    key={apt.id}
+                    onClick={() => {
+                      saveAgendaSelectedDate(selectedDate);
+                      onAppointmentClick?.(apt);
+                    }}
+                    style={{ opacity: isMuted ? 0.45 : 1 }}
+                    className={cn(
+                      "w-full rounded-2xl border transition-[background-color,transform,opacity] duration-150 cursor-pointer p-3 sm:p-3.5 flex items-center gap-3",
+                      isMuted
+                        ? "border-border/20 dark:border-white/[0.04] bg-card/55 dark:bg-white/[0.025] shadow-none"
+                        : "border-border/45 dark:border-white/[0.08] bg-card dark:bg-[#17171B] hover:bg-card/90 dark:hover:bg-[#1E1E24] shadow-[0_2px_10px_rgba(0,0,0,0.03)] dark:shadow-[0_2px_14px_rgba(0,0,0,0.22)] active:scale-[0.99] active:opacity-80"
+                    )}
+                  >
+                    {/* Coluna de Horário da Agenda (Esquerda) limpa, sem caixa/fundo por trás */}
+                    <div className="w-[52px] shrink-0 flex flex-col items-center justify-center text-center">
+                      <span
+                        style={
+                          isCuttingNow
+                            ? {
                               animation: "soft-pulse-blink 1.8s ease-in-out infinite",
                               willChange: "opacity",
                             }
-                          : undefined
-                      }
-                      className={cn(
-                        "font-mono text-[14px] tabular-nums tracking-tight inline-block",
-                        isCuttingNow
-                          ? "text-[#007AFF] dark:text-[#0A84FF] font-semibold animate-soft-blink"
-                          : isMuted
-                            ? "text-muted-foreground/60 font-medium"
-                            : "text-foreground font-semibold"
-                      )}
-                    >
-                      {horaFormatted}
-                    </span>
-                    <span className={cn(
-                      "text-[11px] font-normal mt-0.5 leading-none",
-                      isMuted ? "text-muted-foreground/45" : "text-muted-foreground/70"
-                    )}>
-                      {duration} min
-                    </span>
-                  </div>
-
-                  {/* Barra vertical fina estilo cápsula Apple (3px): verde suave se finalizado, cinza se não veio/faltou */}
-                  <div
-                    className={cn(
-                      "w-[3px] self-stretch rounded-full shrink-0 transition-colors",
-                      isCompleted
-                        ? statusConfig.barColorDone
-                        : isNoShow
-                        ? "bg-zinc-400/50 dark:bg-zinc-500/50"
-                        : isCancelled
-                        ? "bg-[#FF3B30]/40 dark:bg-[#FF453A]/40"
-                        : statusConfig.barColor
-                    )}
-                  />
-
-                  {/* Conteúdo Principal do Agendamento */}
-                  <div className="flex-1 min-w-0 flex flex-col justify-center gap-1">
-                    {/* Linha Superior: Nome do Cliente + Preço / Plano */}
-                    <div className="flex items-center justify-between gap-2 overflow-hidden w-full">
-                      <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden flex-wrap">
-                        <span className={cn(
-                          "text-[15px] tracking-tight truncate block",
-                          isMuted ? "text-muted-foreground/75 font-normal" : "text-foreground font-semibold"
-                        )}>
-                          {clientName}
-                        </span>
-                        {isNoShow && (
-                          <span className="text-[11px] font-normal text-muted-foreground/60 shrink-0">
-                            (Não veio)
-                          </span>
+                            : undefined
+                        }
+                        className={cn(
+                          "font-mono text-[14px] tabular-nums tracking-tight inline-block",
+                          isCuttingNow
+                            ? "text-[#007AFF] dark:text-[#0A84FF] font-semibold animate-soft-blink"
+                            : isMuted
+                              ? "text-muted-foreground/60 font-medium"
+                              : "text-foreground font-semibold"
                         )}
-                        {feeBadge ? (
-                          <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide shrink-0", feeBadge.cls)}>
-                            {feeBadge.label}
-                          </span>
-                        ) : debtInfo.hasDebt ? (
-                          <span className="px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 text-[10px] font-semibold tabular-nums shrink-0">
-                            + R$ {debtInfo.debtAmount.toFixed(2).replace(".", ",")}
-                          </span>
-                        ) : null}
-                        {isWhatsAppAppointment(apt.observacoes) && (
-                          <span className={cn(isMuted && "opacity-60")}>
-                            <WhatsAppBadge />
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className={cn(
-                          "text-[13px] tabular-nums shrink-0 text-right",
-                          isMuted ? "text-muted-foreground/50 font-normal" : "text-foreground/90 font-medium"
-                        )}>
-                          {isPlan
-                            ? "Plano"
-                            : isFree
-                              ? "Grátis"
-                              : `R$ ${precoFormatted}`}
-                        </span>
-                      </div>
+                      >
+                        {horaFormatted}
+                      </span>
+                      <span className={cn(
+                        "text-[11px] font-normal mt-0.5 leading-none",
+                        isMuted ? "text-muted-foreground/45" : "text-muted-foreground/70"
+                      )}>
+                        {duration} min
+                      </span>
                     </div>
 
-                    {/* Linha Inferior: Tesourinha + Serviço à esquerda | Forma de Pagamento com ícone (ou contagem X/Y do Plano) à direita */}
-                    <div className="flex items-center justify-between gap-2 overflow-hidden w-full text-[12px]">
-                      {/* Esquerda: Tesourinha + Nome do Serviço */}
-                      <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden text-muted-foreground">
-                        <Scissors className={cn(
-                          "w-3.5 h-3.5 shrink-0",
-                          isMuted ? "text-muted-foreground/35" : "text-muted-foreground/60"
-                        )} />
-                        <span className={cn(
-                          "truncate text-[12px] block font-normal",
-                          isMuted ? "text-muted-foreground/60" : "text-muted-foreground"
-                        )}>
-                          {serviceName}
-                        </span>
+                    {/* Barra vertical fina estilo cápsula Apple (3px): verde suave se finalizado, cinza se não veio/faltou */}
+                    <div
+                      className={cn(
+                        "w-[3px] self-stretch rounded-full shrink-0 transition-colors",
+                        isCompleted
+                          ? statusConfig.barColorDone
+                          : isNoShow
+                            ? "bg-zinc-400/50 dark:bg-zinc-500/50"
+                            : isCancelled
+                              ? "bg-[#FF3B30]/40 dark:bg-[#FF453A]/40"
+                              : statusConfig.barColor
+                      )}
+                    />
+
+                    {/* Conteúdo Principal do Agendamento */}
+                    <div className="flex-1 min-w-0 flex flex-col justify-center gap-1">
+                      {/* Linha Superior: Nome do Cliente + Preço / Plano */}
+                      <div className="flex items-center justify-between gap-2 overflow-hidden w-full">
+                        <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden flex-wrap">
+                          <span className={cn(
+                            "text-[15px] tracking-tight truncate block",
+                            isMuted ? "text-muted-foreground/75 font-normal" : "text-foreground font-semibold"
+                          )}>
+                            {clientName}
+                          </span>
+                          {isNoShow && (
+                            <span className="text-[11px] font-normal text-muted-foreground/60 shrink-0">
+                              (Não veio)
+                            </span>
+                          )}
+                          {feeBadge ? (
+                            <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide shrink-0", feeBadge.cls)}>
+                              {feeBadge.label}
+                            </span>
+                          ) : debtInfo.hasDebt ? (
+                            <span className="px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 text-[10px] font-semibold tabular-nums shrink-0">
+                              + R$ {debtInfo.debtAmount.toFixed(2).replace(".", ",")}
+                            </span>
+                          ) : null}
+                          {isWhatsAppAppointment(apt.observacoes) && (
+                            <span className={cn(isMuted && "opacity-60")}>
+                              <WhatsAppBadge />
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className={cn(
+                            "text-[13px] tabular-nums shrink-0 text-right",
+                            isMuted ? "text-muted-foreground/50 font-normal" : "text-foreground/90 font-medium"
+                          )}>
+                            {isPlan
+                              ? "Plano"
+                              : isFree
+                                ? "Grátis"
+                                : `R$ ${precoFormatted}`}
+                          </span>
+                        </div>
                       </div>
 
-                      {/* Direita: Abaixo do Preço ou Abaixo do Plano */}
-                      {isPlan ? (
-                        <div className={cn(
-                          "flex items-center gap-1 shrink-0 font-medium tabular-nums text-[12px] text-right",
-                          isMuted ? "text-muted-foreground/50" : "text-muted-foreground/80"
-                        )}>
-                          <span>{planUsageCount}</span>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-1.5 shrink-0 text-[11.5px] font-normal text-right">
-                          <PayIcon className={cn(
+                      {/* Linha Inferior: Tesourinha + Serviço à esquerda | Forma de Pagamento com ícone (ou contagem X/Y do Plano) à direita */}
+                      <div className="flex items-center justify-between gap-2 overflow-hidden w-full text-[12px]">
+                        {/* Esquerda: Tesourinha + Nome do Serviço */}
+                        <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden text-muted-foreground">
+                          <Scissors className={cn(
                             "w-3.5 h-3.5 shrink-0",
-                            isMuted ? "text-muted-foreground/40" : paymentBadge.iconColor
+                            isMuted ? "text-muted-foreground/35" : "text-muted-foreground/60"
                           )} />
                           <span className={cn(
-                            isMuted ? "text-muted-foreground/50" : "text-muted-foreground/80"
+                            "truncate text-[12px] block font-normal",
+                            isMuted ? "text-muted-foreground/60" : "text-muted-foreground"
                           )}>
-                            {paymentBadge.label}
+                            {serviceName}
                           </span>
                         </div>
-                      )}
+
+                        {/* Direita: Abaixo do Preço ou Abaixo do Plano */}
+                        {isPlan ? (
+                          <div className={cn(
+                            "flex items-center gap-1 shrink-0 font-medium tabular-nums text-[12px] text-right",
+                            isMuted ? "text-muted-foreground/50" : "text-muted-foreground/80"
+                          )}>
+                            <span>{planUsageCount}</span>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1.5 shrink-0 text-[11.5px] font-normal text-right">
+                            <PayIcon className={cn(
+                              "w-3.5 h-3.5 shrink-0",
+                              isMuted ? "text-muted-foreground/40" : paymentBadge.iconColor
+                            )} />
+                            <span className={cn(
+                              isMuted ? "text-muted-foreground/50" : "text-muted-foreground/80"
+                            )}>
+                              {paymentBadge.label}
+                            </span>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
             </div>
 
             {/* Botão Finalizar Todos no fim da lista */}
@@ -1350,7 +1350,7 @@ export function AdminMobileAgenda({
 
       {/* ══════ MODAL DE SELEÇÃO RÁPIDA DE MÊS/ANO: 100% MINIMALISTA, MONOCROMÁTICO ══════ */}
       {isMonthPickerOpen && (
-        <div 
+        <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in"
           onClick={() => setIsMonthPickerOpen(false)}
         >
@@ -1407,8 +1407,8 @@ export function AdminMobileAgenda({
                       isCurrentSelected
                         ? "agenda-strong bg-foreground text-background font-bold shadow-sm"
                         : isThisMonth
-                        ? "agenda-strong bg-secondary text-foreground ring-1 ring-border"
-                        : "agenda-subtle text-muted-foreground hover:text-foreground hover:bg-secondary/40"
+                          ? "agenda-strong bg-secondary text-foreground ring-1 ring-border"
+                          : "agenda-subtle text-muted-foreground hover:text-foreground hover:bg-secondary/40"
                     )}
                   >
                     {mName}

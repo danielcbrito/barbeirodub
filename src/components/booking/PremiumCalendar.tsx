@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, isToday, isBefore, startOfDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 
 interface PremiumCalendarProps {
   selectedDate: Date | undefined;
@@ -20,6 +20,16 @@ export function PremiumCalendar({
   isDateDisabled: customIsDateDisabled,
 }: PremiumCalendarProps) {
   const [currentMonth, setCurrentMonth] = useState(selectedDate || new Date());
+
+  // Quando nenhuma data foi selecionada, o calendário abre já no dia de hoje,
+  // em vez de começar no dia 1 do mês.
+  const hasAutoSelected = useRef(false);
+  useEffect(() => {
+    if (!hasAutoSelected.current && !selectedDate) {
+      hasAutoSelected.current = true;
+      onSelectDate(new Date());
+    }
+  }, [selectedDate, onSelectDate]);
 
   const calendarDays = useMemo(() => {
     const start = startOfMonth(currentMonth);
@@ -97,7 +107,7 @@ export function PremiumCalendar({
                 isDisabled && "opacity-30 cursor-not-allowed",
                 !isDisabled && !isSelected && "hover:bg-foreground/5 text-foreground",
                 isCurrentDay && !isSelected && "ring-1 ring-primary/50",
-                isSelected && "bg-gradient-to-br from-primary to-primary/80 text-foreground shadow-lg shadow-primary/25 scale-105"
+                isSelected && "bg-gradient-to-br from-primary to-primary/80 text-foreground shadow-lg shadow-primary/25 scale-105 text-[18px] font-bold"
               )}
             >
               {format(day, 'd')}

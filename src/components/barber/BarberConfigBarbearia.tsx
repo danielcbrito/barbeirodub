@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   ChevronRight,
   ChevronDown,
+  ChevronLeft,
   Camera,
   Loader2,
   Plus,
@@ -28,7 +29,6 @@ import {
   ShieldCheck,
   CreditCard,
   User,
-  Link2,
 } from "lucide-react";
 import { BarberFormasPagamento } from "@/components/barber/BarberFormasPagamento";
 import { BarberContext } from "@/pages/Barbeiro";
@@ -241,6 +241,7 @@ export function BarberConfigBarbearia({
 
   // Busca inteligente nas configurações
   const [searchQuery, setSearchQuery] = useState("");
+  const [scrolled, setScrolled] = useState(false);
 
   // Estados para Gerenciamento Operacional da Barbearia (Pausar / Excluir)
   const [showPauseModal, setShowPauseModal] = useState(false);
@@ -248,6 +249,13 @@ export function BarberConfigBarbearia({
   const [isPausing, setIsPausing] = useState(false);
 
   useStatusBarColor("app-background");
+
+  // Revela o cabeçalho compacto fixo ao rolar a página
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 64);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   /** Busca dados gerais do tenant, da barbearia e do avatar do barbeiro */
   useEffect(() => {
@@ -473,14 +481,6 @@ export function BarberConfigBarbearia({
     if (!isTenantAdmin) {
       return [
         {
-          id: "link-agendamento",
-          icon: Link2,
-          label: "Link de Agendamento",
-          description: "Seu link exclusivo e QR Code para clientes agendarem horários com você",
-          keywords: ["link", "agendamento", "compartilhar", "whatsapp", "qr code", "divulgar", "clientes", "bio"],
-          onClick: () => setActiveScreen("link-agendamento"),
-        },
-        {
           id: "fotos-banner",
           icon: Palette,
           label: "Foto de perfil",
@@ -564,22 +564,6 @@ export function BarberConfigBarbearia({
     }
 
     return [
-      {
-        id: "link-agendamento",
-        icon: Link2,
-        label: "Link de Agendamento",
-        description: "Link exclusivo e QR Code da barbearia para divulgação no WhatsApp e redes",
-        keywords: ["link", "agendamento", "compartilhar", "whatsapp", "qr code", "divulgar", "clientes", "bio"],
-        onClick: () => setActiveScreen("link-agendamento"),
-      },
-      {
-        id: "meu-plano",
-        icon: Crown,
-        label: "Meu Plano",
-        description: "Status da assinatura, vencimento e upgrade",
-        keywords: ["plano", "assinatura", "mensalidade", "upgrade", "solo", "dupla", "equipe", "rede", "enterprise", "vencimento", "trial", "meu plano"],
-        onClick: () => setActiveScreen("meu-plano"),
-      },
       {
         id: "fotos-banner",
         icon: Palette,
@@ -680,6 +664,14 @@ export function BarberConfigBarbearia({
         description: "Senha, autenticação e acessos da conta",
         keywords: ["seguranca", "segurança", "senha", "autenticacao", "acesso", "conta", "login"],
         onClick: () => navigate(`${appBasePath}/seguranca`),
+      },
+      {
+        id: "meu-plano",
+        icon: Crown,
+        label: "Meu Plano",
+        description: "Status da assinatura, vencimento e upgrade",
+        keywords: ["plano", "assinatura", "mensalidade", "upgrade", "solo", "dupla", "equipe", "rede", "enterprise", "vencimento", "trial", "meu plano"],
+        onClick: () => setActiveScreen("meu-plano"),
       },
       {
         id: "excluir-pausar",
@@ -1743,20 +1735,55 @@ export function BarberConfigBarbearia({
     );
   }
 
-  /** Hub principal — 100% sério, minimalista, institucional e estratégico (Padrão Screenshot & Apple HIG) */
+  /** Hub principal — título grande no topo, cabeçalho compacto fixo ao rolar */
   return (
-    <div className="pb-10">
+    <div className="pb-10 min-h-[100dvh]">
       {/* Inputs ocultos para upload de foto e banner */}
       <input ref={logoInputRef} type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
       <input ref={bannerInputRef} type="file" accept="image/*" onChange={handleBannerUpload} className="hidden" />
       <input ref={barberAvatarInputRef} type="file" accept="image/*" onChange={handleBarberAvatarUpload} className="hidden" />
 
-      {/* Header Institucional Padrão do Sistema */}
-      <ScheduleHeader
-        title="Configurações"
-        onBack={() => navigate(`${appBasePath}/perfil`)}
-        right={
-          isTenantAdmin && unidades.length > 1 ? (
+      {/* Título grande "Configurações" com seta de voltar sozinha na primeira linha */}
+      <div className="px-4 max-w-md mx-auto space-y-2">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => navigate(`${appBasePath}/perfil`)}
+            aria-label="Voltar"
+            className="w-9 h-9 rounded-full bg-secondary/80 hover:bg-secondary active:scale-95 transition-all shrink-0 text-foreground flex items-center justify-center border border-border/30"
+          >
+            <ChevronLeft className="w-5 h-5 stroke-[2.2]" />
+          </button>
+        </div>
+        <h1 className="text-[34px] font-bold tracking-tight text-foreground leading-none">
+          Configurações
+        </h1>
+      </div>
+
+      {/* Cabeçalho compacto fixo — revela suavemente ao rolar a página */}
+      <motion.header
+        initial={{ opacity: 0, y: -12 }}
+        animate={{ opacity: scrolled ? 1 : 0, y: 0 }}
+        transition={{ type: "spring", damping: 25, stiffness: 300 }}
+        className={cn(
+          "fixed top-0 left-0 right-0 z-40 shrink-0 w-full bg-background/95 backdrop-blur-md border-b border-border/40",
+          !scrolled ? "pointer-events-none" : "pointer-events-auto"
+        )}
+        style={{ paddingTop: "env(safe-area-inset-top)" }}
+      >
+        <div className="mx-auto flex w-full max-w-md items-center gap-1.5 min-h-[56px] px-4">
+          <button
+            type="button"
+            onClick={() => navigate(`${appBasePath}/perfil`)}
+            aria-label="Voltar"
+            className="w-9 h-9 rounded-full bg-secondary/80 hover:bg-secondary active:scale-95 transition-all shrink-0 text-foreground flex items-center justify-center border border-border/30"
+          >
+            <ChevronLeft className="w-5 h-5 stroke-[2.2]" />
+          </button>
+          <h1 className="flex-1 min-w-0 text-[18px] font-semibold tracking-tight leading-none truncate">
+            Configurações
+          </h1>
+          {isTenantAdmin && unidades.length > 1 ? (
             <button
               type="button"
               onClick={() => setShowSelectUnitDrawer(true)}
@@ -1778,20 +1805,29 @@ export function BarberConfigBarbearia({
               </div>
               <ChevronDown className="w-3.5 h-3.5 text-foreground/70" />
             </button>
-          ) : null
-        }
-      />
+          ) : null}
+        </div>
+      </motion.header>
 
-      <div className="px-4 pt-3 max-w-md mx-auto space-y-4">
+      <div
+        className={cn(
+          "px-4 max-w-md mx-auto space-y-4",
+          scrolled
+            ? "pt-[calc(env(safe-area-inset-top,0px)+72px)]"
+            : "pt-4"
+        )}
+      >
         {/* Barra de Pesquisa Inteligente (Padrão Screenshot) */}
         <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60 pointer-events-none" />
+          <Search
+            className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground/60 pointer-events-none"
+          />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Pesquisar nas configurações..."
-            className="w-full h-11 pl-10 pr-9 rounded-2xl bg-muted/40 dark:bg-white/[0.04] border border-border/40 focus:border-border/80 focus:bg-background text-[13.5px] text-foreground placeholder:text-muted-foreground/50 transition-all outline-none"
+            className="w-full h-[54px] pl-12 pr-10 rounded-full bg-card border border-border/80 focus:border-border/80 focus:bg-background text-[14px] text-foreground placeholder:text-muted-foreground/50 transition-all outline-none"
           />
           {searchQuery && (
             <button
@@ -1825,7 +1861,7 @@ export function BarberConfigBarbearia({
           </div>
         )}
 
-        {/* ═══ LISTA UNIFICADA COM ÍCONES BARE (PADRÃO 100% IDENTICO AO SCREENSHOT) ═══ */}
+        {/* Lista unificada de configurações */}
         {filteredItems.length === 0 ? (
           <div className="py-12 text-center space-y-2">
             <Search className="w-8 h-8 text-muted-foreground/30 mx-auto" />

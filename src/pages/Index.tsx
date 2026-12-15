@@ -132,12 +132,15 @@ const Index = () => {
           colorScheme: "light",
         }}
       >
-        {/* Superfície superior opaca para o WebKit fixedContainerEdges reconhecer em PWA iOS */}
+        {/* Superfície superior com o banner da tela inicial na área da status bar (horário, sinal, bateria) */}
         <div
           className="fixed top-0 left-0 right-0 z-[0]"
           style={{
             height: "calc(env(safe-area-inset-top, 0px) + 44px)",
-            backgroundColor: "#EAF1F7",
+            backgroundImage: `url('/auth-assets/barber_crew_edge.png')`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            backgroundRepeat: "no-repeat",
           }}
         />
         {/* Luzes difusas sutis para profundidade do gradiente claro */}
