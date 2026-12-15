@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { 
   format, 
@@ -424,27 +424,37 @@ export function AdminMobileAgenda({
     if (dateKey) setAppointmentsDateKey(dateKey);
   }, []);
 
-  // Centraliza com precisão o dia selecionado no centro geométrico do carrossel
-  const scrollToDay = useCallback((day: Date, behavior: ScrollBehavior = "smooth") => {
+  // Centraliza com precisão o dia selecionado no centro geométrico do carrossel.
+  // Retorna false quando o contêiner ainda está oculto (ex: display: none no pré-mount),
+  // evitando marcar o scroll inicial como concluído com largura 0.
+  const scrollToDay = useCallback((day: Date, behavior: ScrollBehavior = "smooth"): boolean => {
     const container = carouselRef.current;
-    if (!container) return;
+    if (!container || container.offsetWidth === 0) return false;
     const dayKey = format(day, "yyyy-MM-dd");
-    const el = container.querySelector(`[data-date="${dayKey}"]`) as HTMLElement;
-    if (!el) return;
+    const el = container.querySelector(`[data-date="${dayKey}"]`) as HTMLElement | null;
+    if (!el || el.offsetWidth === 0) return false;
 
     const containerWidth = container.offsetWidth;
     const cardLeft = el.offsetLeft;
     const cardWidth = el.offsetWidth;
-    const targetScroll = cardLeft - (containerWidth / 2) + (cardWidth / 2);
+    const targetScroll = Math.max(0, cardLeft - (containerWidth / 2) + (cardWidth / 2));
 
     if (behavior === "auto") {
-      container.scrollLeft = Math.max(0, targetScroll);
+      const prevBehavior = container.style.scrollBehavior;
+      container.style.scrollBehavior = "auto";
+      container.scrollLeft = targetScroll;
+      requestAnimationFrame(() => {
+        if (carouselRef.current) {
+          carouselRef.current.style.scrollBehavior = prevBehavior;
+        }
+      });
     } else {
       container.scrollTo({
-        left: Math.max(0, targetScroll),
+        left: targetScroll,
         behavior,
       });
     }
+    return true;
   }, []);
 
   // Carregar agendamentos do dia ativo
@@ -727,32 +737,105 @@ export function AdminMobileAgenda({
     };
   }, [selectedDate, selectedMonth, loadAppointments, barbeiroId]);
 
-  // Centraliza o carrossel no dia selecionado com suporte resiliente a montagem e troca de mês
+  const lastKnownTodayRef = useRef<Date>(today);
+  const lastCenteredDayKeyRef = useRef<string>("");
+  const wasTabActiveRef = useRef<boolean>(false);
+
+  // Quando a aba Agenda fica visível (inclusive após pré-montagem em background com display:none,
+  // que no WebKit/iOS pode zerar scrollLeft), força centralização imediata no dia selecionado.
+  useLayoutEffect(() => {
+    if (!isTabActive) {
+      wasTabActiveRef.current = false;
+      return;
+    }
+
+    const becameVisible = !wasTabActiveRef.current;
+    wasTabActiveRef.current = true;
+    if (becameVisible) {
+      lastCenteredDayKeyRef.current = "";
+    }
+
+    const currentToday = getLocalToday();
+    let targetDay = selectedDate;
+    if (!isSameDay(lastKnownTodayRef.current, currentToday)) {
+      lastKnownTodayRef.current = currentToday;
+      if (!location.state?.selectedDate) {
+        targetDay = currentToday;
+        setSelectedDate(currentToday);
+        setSelectedMonth(startOfMonth(currentToday));
+        isInitialScrollDone.current = false;
+        lastCenteredDayKeyRef.current = "";
+      }
+    }
+
+    const targetKey = format(targetDay, "yyyy-MM-dd");
+    if (!becameVisible && isInitialScrollDone.current && lastCenteredDayKeyRef.current === targetKey) {
+      return;
+    }
+
+    const behavior: ScrollBehavior =
+      becameVisible || !isInitialScrollDone.current ? "auto" : "smooth";
+    if (scrollToDay(targetDay, behavior)) {
+      isInitialScrollDone.current = true;
+      lastCenteredDayKeyRef.current = targetKey;
+      return;
+    }
+
+    const raf = requestAnimationFrame(() => {
+      if (scrollToDay(targetDay, becameVisible || !isInitialScrollDone.current ? "auto" : "smooth")) {
+        isInitialScrollDone.current = true;
+        lastCenteredDayKeyRef.current = targetKey;
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [isTabActive, selectedDate, location.state?.selectedDate, scrollToDay]);
+
+  // Centraliza o carrossel no dia selecionado com suporte resiliente a montagem, ResizeObserver e troca de mês
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
+    const selectedKey = format(selectedDate, "yyyy-MM-dd");
+    if (isInitialScrollDone.current && lastCenteredDayKeyRef.current === selectedKey) {
+      return;
+    }
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
     let cancelled = false;
 
     const attemptScroll = (attemptsLeft: number) => {
       if (cancelled) return;
-      const container = carouselRef.current;
-      const dayKey = format(selectedDate, "yyyy-MM-dd");
-      const el = container?.querySelector(`[data-date="${dayKey}"]`);
-      if (el) {
-        scrollToDay(selectedDate, isInitialScrollDone.current ? "smooth" : "auto");
+      const didScroll = scrollToDay(
+        selectedDate,
+        isInitialScrollDone.current ? "smooth" : "auto",
+      );
+      if (didScroll) {
         isInitialScrollDone.current = true;
+        lastCenteredDayKeyRef.current = selectedKey;
       } else if (attemptsLeft > 0) {
         timer = setTimeout(() => attemptScroll(attemptsLeft - 1), 30);
-      } else {
-        isInitialScrollDone.current = true;
       }
     };
 
-    attemptScroll(10);
+    attemptScroll(12);
+
+    const container = carouselRef.current;
+    let observer: ResizeObserver | null = null;
+    if (container && typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(() => {
+        if (container.offsetWidth > 0 && !isInitialScrollDone.current) {
+          if (scrollToDay(selectedDate, "auto")) {
+            isInitialScrollDone.current = true;
+            lastCenteredDayKeyRef.current = selectedKey;
+          }
+        }
+      });
+      observer.observe(container);
+    }
+
     return () => {
       cancelled = true;
-      clearTimeout(timer);
+      if (timer) clearTimeout(timer);
+      observer?.disconnect();
     };
-  }, [selectedDate, selectedMonth, scrollToDay]);
+  }, [selectedDate, selectedMonth, isTabActive, scrollToDay]);
 
   // Troca de mês pelos botões de seta
   const goToPreviousMonth = () => {
@@ -850,17 +933,17 @@ export function AdminMobileAgenda({
         {/* ══════ CARROSSEL DE DATAS FLUIDO (SEM LINHA DIVISÓRIA INFERIOR) ══════ */}
         <div
           ref={carouselRef}
-          className="w-full overflow-x-auto scrollbar-hide py-1 scroll-smooth"
+          className="w-full overflow-x-auto scrollbar-hide py-1"
           style={{
             WebkitOverflowScrolling: "touch",
             scrollSnapType: "x proximity",
           }}
         >
           <div
-            className="flex items-end gap-2.5 w-max"
+            className="flex items-end gap-2 w-max"
             style={{
-              paddingLeft: "calc(50% - 25px)",
-              paddingRight: "calc(50% - 25px)",
+              paddingLeft: "calc(50% - 27px)",
+              paddingRight: "calc(50% - 27px)",
             }}
           >
             {daysInMonth.map((day) => {
@@ -872,7 +955,7 @@ export function AdminMobileAgenda({
                 <div
                   key={dateKey}
                   data-date={dateKey}
-                  className="flex-shrink-0 w-[50px] flex justify-center"
+                  className="flex-shrink-0 w-[54px] flex justify-center"
                   style={{ scrollSnapAlign: "center" }}
                 >
                   <button
@@ -883,43 +966,43 @@ export function AdminMobileAgenda({
                       scrollToDay(day, "smooth");
                     }}
                     className={cn(
-                      "w-full min-h-[52px] flex flex-col items-center justify-center gap-1 select-none cursor-pointer transition-all duration-200 ease-out",
+                      "w-full min-h-[66px] flex flex-col items-center justify-end pb-0.5 gap-1.5 select-none cursor-pointer transition-all duration-200 ease-out",
                       isSelected
-                        ? "opacity-100 scale-105"
-                        : "opacity-40 hover:opacity-75 scale-95"
+                        ? "opacity-100"
+                        : "opacity-50 hover:opacity-85"
                     )}
                   >
                     {/* Dia da semana */}
                     <span
                       className={cn(
-                        "text-[11px] uppercase leading-none tracking-tight transition-colors duration-200",
+                        "text-[11px] uppercase leading-none transition-colors duration-200",
                         isSelected
-                          ? "text-foreground font-semibold"
-                          : "text-muted-foreground/70 font-medium"
+                          ? "text-foreground font-bold tracking-wider"
+                          : "text-muted-foreground/75 font-medium tracking-tight"
                       )}
                     >
                       {shortDayName(day)}
                     </span>
 
-                    {/* Botão Redondo com cor preta pura/elegante no dia selecionado */}
+                    {/* Botão Redondo com destaque maior e estratégico no dia selecionado */}
                     <div
                       className={cn(
-                        "w-10 h-10 flex items-center justify-center rounded-full will-change-transform transition-all duration-200 ease-out",
+                        "flex items-center justify-center rounded-full will-change-transform transition-all duration-200 ease-out",
                         isSelected
-                          ? "bg-foreground text-background shadow-xs font-semibold"
+                          ? "w-12 h-12 bg-foreground text-background shadow-sm ring-[3px] ring-foreground/10 font-bold"
                           : dayIsToday
-                            ? "text-foreground font-semibold ring-1.5 ring-foreground/40 bg-transparent"
-                            : "text-foreground font-normal bg-transparent hover:bg-secondary/40"
+                            ? "w-9 h-9 text-foreground font-semibold ring-1 ring-foreground/35 bg-secondary/40"
+                            : "w-9 h-9 text-foreground font-medium bg-transparent hover:bg-secondary/40"
                       )}
                     >
                       <span
                         className={cn(
                           "leading-none tabular-nums transition-all duration-200",
                           isSelected
-                            ? "text-[16px] text-background font-semibold"
+                            ? "text-[20px] text-background font-bold tracking-tight"
                             : dayIsToday
-                              ? "text-[15px] font-semibold"
-                              : "text-[15px] font-normal"
+                              ? "text-[14px] font-semibold"
+                              : "text-[14px] font-medium"
                         )}
                       >
                         {format(day, "d")}

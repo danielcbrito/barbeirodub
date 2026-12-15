@@ -48,14 +48,21 @@ export function formatDateKey(date: Date): string {
 }
 
 /**
- * Salva a data selecionada da agenda na sessão para que retornos e recarregamentos preservem o dia.
+ * Salva a data selecionada da agenda na sessão junto ao dia civil em que foi salva,
+ * evitando que sessões persistentes no iOS PWA reabram em dias antigos de início do mês.
  */
 export function saveAgendaSelectedDate(date: Date | string | null | undefined): void {
   if (!date) return;
   try {
-    const str = typeof date === "string" ? (parseDateSafe(date) ? formatDateKey(parseDateSafe(date)!) : null) : formatDateKey(date);
+    const resolved = typeof date === "string" ? parseDateSafe(date) : date;
+    if (!resolved) return;
+    const str = formatDateKey(resolved);
     if (str && /^\d{4}-\d{2}-\d{2}$/.test(str)) {
-      sessionStorage.setItem(AGENDA_DATE_STORAGE_KEY, str);
+      const todayStr = formatDateKey(new Date());
+      sessionStorage.setItem(
+        AGENDA_DATE_STORAGE_KEY,
+        JSON.stringify({ date: str, savedOn: todayStr }),
+      );
     }
   } catch {}
 }
@@ -63,7 +70,7 @@ export function saveAgendaSelectedDate(date: Date | string | null | undefined): 
 /**
  * Obtém a data selecionada da agenda:
  * 1. Prioridade: stateDate (passado via location.state?.selectedDate ao fechar detalhes)
- * 2. Segunda prioridade: sessionStorage (salva ao navegar ou escolher dia)
+ * 2. Segunda prioridade: sessionStorage salva HOJE (preserva navegação dentro do dia atual)
  * 3. Fallback: hoje (fuso local)
  */
 export function getStoredAgendaDate(stateDate?: unknown): Date {
@@ -73,14 +80,25 @@ export function getStoredAgendaDate(stateDate?: unknown): Date {
     return parsedState;
   }
 
+  const now = new Date();
+  const todayLocal = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const todayStr = formatDateKey(todayLocal);
+
   try {
-    const stored = sessionStorage.getItem(AGENDA_DATE_STORAGE_KEY);
-    const parsedStored = parseDateSafe(stored);
-    if (parsedStored) {
-      return parsedStored;
+    const raw = sessionStorage.getItem(AGENDA_DATE_STORAGE_KEY);
+    if (raw && raw.trim().startsWith("{")) {
+      const parsedJson = JSON.parse(raw) as { date?: unknown; savedOn?: unknown };
+      if (parsedJson.savedOn === todayStr) {
+        const parsedStored = parseDateSafe(parsedJson.date);
+        if (parsedStored) {
+          return parsedStored;
+        }
+      }
+      sessionStorage.removeItem(AGENDA_DATE_STORAGE_KEY);
+    } else if (raw) {
+      sessionStorage.removeItem(AGENDA_DATE_STORAGE_KEY);
     }
   } catch {}
 
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return todayLocal;
 }
