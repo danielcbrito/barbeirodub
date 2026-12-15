@@ -62,10 +62,11 @@
         } catch (e) {
           theme = 'light';
         }
-        var isWelcome = window.location.pathname === '/';
+        var normalizedPath = window.location.pathname.replace(/\/+$/, '') || '/';
+        var isWelcome = normalizedPath === '/';
         var activeTheme = isWelcome ? 'light' : theme;
         var brand = isWelcome ? '#FAF5F2' : (activeTheme === 'dark' ? '#0f0f0f' : '#FAFAFA');
-        var isProfile = window.location.pathname.slice(-7) === '/perfil';
+        var isProfile = normalizedPath.slice(-7) === '/perfil';
         var metaBrand = isProfile ? '#141418' : brand;
         if (isProfile) {
           document.documentElement.style.backgroundColor = '#141418';

@@ -75,7 +75,8 @@ export function applyStatusBarColor(color: string, metaOnlyColor?: string) {
 
 export function syncStatusBarForPath(pathname?: string) {
   if (typeof window === "undefined") return;
-  const path = pathname ?? window.location.pathname;
+  const rawPath = pathname ?? window.location.pathname;
+  const path = rawPath.replace(/\/+$/, "") || "/";
   if (path === "/") {
     applyStatusBarColor(WELCOME_COLOR);
   } else if (path.endsWith("/perfil")) {
