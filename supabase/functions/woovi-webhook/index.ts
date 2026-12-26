@@ -2,7 +2,7 @@
 import { corsHeaders, jsonResponse, wooviFetch } from '../_shared/woovi-client.ts';
 import { serviceClient } from '../_shared/woovi-auth.ts';
 import { assertConfirmedAmount } from '../_shared/woovi-payment-policy.ts';
-import { hmacSha256Hex, timingSafeEqual } from '../_shared/internal-auth.ts';
+import { verifyWebhookSignature } from '../_shared/internal-auth.ts';
 import { hasCompletedTenantInstallment, isApprovedTenantSubscription, isCompletedTenantCharge } from '../_shared/tenant-plan-policy.ts';
 
 interface WooviWebhookEvent {
@@ -39,16 +39,19 @@ Deno.serve(async (req) => {
   }
 
   const rawBody = await req.text();
-  const providedSig = (
+
+  // Autentica de origem antes de qualquer gravação:
+  // - HMAC-SHA256 via x-webhook-signature / x-woovi-signature / signature (contra WOOVI_WEBHOOK_SECRET)
+  // - ou token estático compartilhado via header x-webhook-secret
+  // Qualquer falha → 401 e nada é gravado.
+  const headerValue =
     req.headers.get('x-webhook-signature')
     ?? req.headers.get('x-woovi-signature')
     ?? req.headers.get('signature')
-    ?? ''
-  ).replace(/^sha256=/, '');
-  const expected = await hmacSha256Hex(webhookSecret, rawBody);
-  const staticOk = providedSig.length > 0 && timingSafeEqual(providedSig, webhookSecret);
-  const hmacOk = providedSig.length > 0 && timingSafeEqual(providedSig.toLowerCase(), expected.toLowerCase());
-  if (!staticOk && !hmacOk) {
+    ?? req.headers.get('x-webhook-secret')
+    ?? '';
+
+  if (!headerValue || !(await verifyWebhookSignature({ rawBody, headerValue, secret: webhookSecret }))) {
     console.warn('[woovi-webhook] Assinatura inválida — rejeitando');
     return jsonResponse({ error: 'UNAUTHORIZED', message: 'invalid signature' }, 401);
   }

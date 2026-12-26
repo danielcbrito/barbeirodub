@@ -10,6 +10,7 @@ import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { resolveClientTenantId } from "@/lib/clientTenant";
 import { useSlotAvailability } from "@/hooks/useSlotAvailability";
+import { planoPertenceAoBarbeiro } from "@/hooks/usePlansAvailability";
 import { sendNovoAgendamentoEvent, sendRemarcacaoConcluidaEvent } from "@/lib/webhookService";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -139,6 +140,16 @@ const ClienteAgendar = ({ forcedTenantId = null }: ClienteAgendarProps) => {
   // Regras exclusivas de agendamento de plano da barbearia (isoladas por tenant)
   const [tenantPlanRules, setTenantPlanRules] = useState<TenantPlanRules | null>(null);
 
+  // O plano ativo só vale para barbeiros do mesmo tenant (isolamento multi-tenant estrito)
+  const planValidForSelectedBarber = useMemo(
+    () =>
+      planoPertenceAoBarbeiro(
+        activeSubscription,
+        barbers.find((b) => b.id === selectedBarberId) ?? { tenant_id: null },
+      ),
+    [activeSubscription, barbers, selectedBarberId],
+  );
+
   // Verificação se usuário pode usar o plano (fluxo com servico_id)
   const isPlanEligible =
     !isRescheduling &&
@@ -146,7 +157,8 @@ const ClienteAgendar = ({ forcedTenantId = null }: ClienteAgendarProps) => {
     !!activeSubscription?.servico &&
     selectedServices.length === 1 &&
     selectedServices[0]?.id === activeSubscription.servico.id &&
-    activeSubscription.agendamentos_usados < activeSubscription.limite_agendamentos_mes;
+    activeSubscription.agendamentos_usados < activeSubscription.limite_agendamentos_mes &&
+    planValidForSelectedBarber;
 
   /**
    * true quando o cliente tem plano ativo com usos disponíveis,
@@ -158,9 +170,9 @@ const ClienteAgendar = ({ forcedTenantId = null }: ClienteAgendarProps) => {
     if (activeSubscription.status !== 'active' && activeSubscription.status !== 'pending_cash') return false;
     const usados = activeSubscription.agendamentos_usados ?? 0;
     const limite = activeSubscription.limite_agendamentos_mes ?? 0;
-    // limite 0 = ilimitado
-    return limite === 0 || usados < limite;
-  }, [activeSubscription]);
+    // limite 0 = ilimitado; plano só vale se for do tenant do barbeiro selecionado
+    return planValidForSelectedBarber && (limite === 0 || usados < limite);
+  }, [activeSubscription, planValidForSelectedBarber]);
 
   /**
    * true quando o agendamento atual está consumindo o plano ativo do cliente
@@ -294,6 +306,23 @@ const ClienteAgendar = ({ forcedTenantId = null }: ClienteAgendarProps) => {
     };
   }, [selectedBarberId, effectiveTenantId]);
 
+  // Isolamento multi-tenant: descarta o plano ativo se o barbeiro selecionado
+  // não pertencer ao mesmo tenant do plano (fail-closed).
+  useEffect(() => {
+    if (!selectedBarberId || !activeSubscription) return;
+
+    const selectedBarber = barbers.find((b) => b.id === selectedBarberId);
+    if (
+      !planoPertenceAoBarbeiro(activeSubscription, selectedBarber ?? { tenant_id: null })
+    ) {
+      setActiveSubscription(null);
+      setIsPlanFlow(false);
+      setSelectedServices([]);
+      setStep(1);
+      toast.error("Este plano não é válido para o barbeiro selecionado.");
+    }
+  }, [selectedBarberId, activeSubscription, barbers]);
+
   useEffect(() => {
     const pixAvailable = barberHasBank && barberPaymentMethods.pix;
     setPaymentMethod((prev) => {
@@ -339,7 +368,7 @@ const ClienteAgendar = ({ forcedTenantId = null }: ClienteAgendarProps) => {
         return;
       }
 
-      const subscription = await loadActiveSubscription();
+      const subscription = await loadActiveSubscription(resolvedTenantId);
 
       if (subscription?.servico) {
         const restantes = subscription.limite_agendamentos_mes - subscription.agendamentos_usados;
@@ -380,7 +409,8 @@ const ClienteAgendar = ({ forcedTenantId = null }: ClienteAgendarProps) => {
           filter: `user_id=eq.${userId}`,
         },
         async () => {
-          const subscription = await loadActiveSubscription();
+          const clientTenantId = await getClientTenantId(userId);
+          const subscription = await loadActiveSubscription(clientTenantId);
           // Se acabou de ganhar plano, pré-seleciona o serviço (igual ao init)
           if (subscription?.servico && step === 0) {
             const restantes =
@@ -641,7 +671,7 @@ const ClienteAgendar = ({ forcedTenantId = null }: ClienteAgendarProps) => {
     }
   };
 
-  const loadActiveSubscription = async (): Promise<ActiveSubscription | null> => {
+  const loadActiveSubscription = async (clientTenantId: string | null = null): Promise<ActiveSubscription | null> => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return null;
@@ -670,6 +700,11 @@ const ClienteAgendar = ({ forcedTenantId = null }: ClienteAgendarProps) => {
         const planoData = subscription.plano as any;
         const isCash = subscription.payment_method === 'cash';
         const isPendingCash = subscription.status === 'pending_cash' || (isCash && (subscription.cash_payment_confirmed === false || subscription.cash_payment_confirmed === null));
+
+        // Isolamento estrito multi-tenant: só aceita planos do mesmo tenant do cliente
+        if (planoData.tenant_id && (!clientTenantId || planoData.tenant_id !== clientTenantId)) {
+          return null;
+        }
 
         // Para planos ativos, verificar vencimento
         if (!isPendingCash) {
@@ -1284,6 +1319,15 @@ const ClienteAgendar = ({ forcedTenantId = null }: ClienteAgendarProps) => {
   const createAppointmentWithPlan = async () => {
     if (!activeSubscription) {
       toast.error("Assinatura não encontrada");
+      return;
+    }
+
+    // Isolamento estrito: o plano só pode ser consumido com barbeiros do mesmo tenant
+    const selectedBarber = barbers.find((b) => b.id === selectedBarberId);
+    if (
+      !planoPertenceAoBarbeiro(activeSubscription, selectedBarber ?? { tenant_id: null })
+    ) {
+      toast.error("Este plano não é válido para o barbeiro selecionado.");
       return;
     }
 

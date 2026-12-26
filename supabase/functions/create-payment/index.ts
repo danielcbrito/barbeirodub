@@ -270,6 +270,21 @@ serve(async (req) => {
 
     console.log('User authenticated:', user.id);
 
+    // Usuários bloqueados não podem realizar pagamentos (pay_service / transfer)
+    const { data: paymentProfile } = await supabase
+      .from('profiles')
+      .select('blocked')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if (paymentProfile?.blocked === true) {
+      console.warn('Pagamento rejeitado: usuário bloqueado', { userId: user.id });
+      return new Response(
+        JSON.stringify({ error: 'Forbidden', message: 'Usuário bloqueado — não é possível realizar pagamentos' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     const { bookingData, metodo, customerInfo, cardInfo, rescheduleFromId }: CreatePaymentRequest = await req.json();
 
     assertWooviMethod(metodo);

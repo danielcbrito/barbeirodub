@@ -328,6 +328,18 @@ async function getAuthenticatedBarber(req: Request, explicitBarbeiroId?: string)
     }
   }
 
+  // Usuários bloqueados não podem realizar operações de carteira (saldo, saque, credenciais)
+  if (user) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("blocked")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (profile?.blocked === true) {
+      return fail("USER_BLOCKED", "Usuário bloqueado — operações de carteira não permitidas", 403);
+    }
+  }
+
   let barber: (WooviBarberRow & { user_id?: string | null }) | null = null;
 
   if (explicitBarbeiroId) {

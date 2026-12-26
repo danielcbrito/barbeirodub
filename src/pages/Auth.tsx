@@ -116,6 +116,36 @@ async function processPendingBarberInvite(
 
 /* ─── Schemas ─────────────────────────────────────────────────────── */
 const emailSchema = z.string().trim().email("E-mail inválido").max(255);
+
+/* ─── Domínios de e-mail descartáveis (não aceitos no cadastro) ─────── */
+const DISPOSABLE_EMAIL_DOMAINS = new Set([
+  "guerrillamailblock.com",
+  "guerrillamail.com",
+  "guerrillamail.net",
+  "guerrillamail.org",
+  "guerrillamail.info",
+  "tempmail.com",
+  "temp-mail.com",
+  "mailinator.com",
+  "mailinator.net",
+  "mailinator.org",
+  "10minutemail.com",
+  "10minutemail.net",
+  "yopmail.com",
+  "yopmail.net",
+  "dispostable.com",
+  "tempmail.net",
+  "tempmail.org",
+  "mailnesia.com",
+  "throwawaymail.com",
+  "trashmail.com",
+]);
+
+const isDisposableEmail = (email: string): boolean => {
+  const domain = email.split("@")[1]?.toLowerCase().trim();
+  return Boolean(domain && DISPOSABLE_EMAIL_DOMAINS.has(domain));
+};
+
 const passwordSchema = z.string().min(6, "Senha deve ter pelo menos 6 caracteres");
 const nameSchema = z.string().trim().min(3, "Digite seu nome completo").max(120);
 
@@ -544,6 +574,7 @@ const Auth = () => {
   const [sUserId, setSUserId] = useState<string | null>(null);
   const [sResendCooldown, setSResendCooldown] = useState(0);
   const [sCpfError, setSCpfError] = useState<string | null>(null);
+  const [sEmailError, setSEmailError] = useState<string | null>(null);
 
   const emailValid = emailSchema.safeParse(email).success;
   const passwordValid = passwordSchema.safeParse(senha).success;
@@ -747,6 +778,12 @@ const Auth = () => {
   const handleSignupNext = async () => {
     if (!stepValidity[step] || isLoading) return;
 
+    // E-mails descartáveis não são aceitos para cadastro
+    if (step === "email" && isDisposableEmail(sEmail)) {
+      setSEmailError("Este domínio de e-mail não é aceito para cadastro. Use um e-mail permanente.");
+      return;
+    }
+
     // Validação extra no step de CPF: bloquear se já existir barbeiro com esse CPF
     if (step === "cpf") {
       setIsLoading(true);
@@ -935,12 +972,13 @@ const Auth = () => {
           heading: "Qual seu e-mail?",
           hint: "Usaremos para entrar no aplicativo",
           input: (
-            <FloatingInput
+            <>
+              <FloatingInput
               id="q_s_acc"
               name="q_s_acc"
               label="E-mail"
               value={sEmail}
-              onChange={setSEmail}
+              onChange={(v) => { setSEmail(v); if (sEmailError) setSEmailError(null); }}
               type="search"
               role="searchbox"
               inputMode="text"
@@ -957,6 +995,10 @@ const Auth = () => {
                 }
               }}
             />
+            {step === "email" && sEmailError && (
+              <p className="text-[13px] font-medium text-destructive">{sEmailError}</p>
+            )}
+          </>
           ),
         };
       case "cpf":
