@@ -297,13 +297,18 @@ export function AppMobileBottomBar({
       aria-label="Navegação do aplicativo"
       style={{
         bottom: "max(calc(env(safe-area-inset-bottom, 0px) - 6px), 6px)",
-        WebkitBackdropFilter: "blur(8px) saturate(150%)",
-        backdropFilter: "blur(8px) saturate(150%)",
+        WebkitBackdropFilter: "blur(26px) saturate(190%)",
+        backdropFilter: "blur(26px) saturate(190%)",
       }}
-      className="fixed left-5 right-5 mx-auto max-w-[440px] z-[60] h-[66px] p-1 rounded-full border border-black/[0.06] dark:border-white/12 shadow-[0_8px_24px_rgba(0,0,0,0.07),inset_0_1px_1px_rgba(255,255,255,0.5)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.22),inset_0_1px_1px_rgba(255,255,255,0.05)] bg-white/95 dark:bg-[#141418]/95 select-none"
+      className="fixed left-5 right-5 mx-auto max-w-[440px] z-[60] h-[66px] p-1 rounded-full overflow-hidden border border-white/65 dark:border-white/15 shadow-[0_10px_32px_rgba(0,0,0,0.10),inset_0_1px_1.5px_rgba(255,255,255,0.85),inset_0_-1px_1px_rgba(0,0,0,0.05)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.38),inset_0_1px_1px_rgba(255,255,255,0.14)] bg-white/40 dark:bg-[#141418]/45 select-none"
     >
+      {/* Reflexo especular de vidro líquido em toda a barra */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-b from-white/45 via-white/10 to-white/20 dark:from-white/[0.10] dark:via-transparent dark:to-white/[0.03]"
+      />
       <div className="relative grid grid-cols-4 items-center w-full h-full">
-        {/* Indicador líquido deslizante estilo iOS */}
+        {/* Indicador líquido deslizante estilo vidro iOS */}
         <motion.div
           aria-hidden="true"
           initial={false}
@@ -314,7 +319,7 @@ export function AppMobileBottomBar({
             damping: 32,
             mass: 0.72,
           }}
-          className="pointer-events-none absolute top-0 bottom-0 left-0 w-1/4 rounded-full bg-white dark:bg-white/[0.12] border border-black/[0.04] dark:border-white/[0.1] shadow-[0_2px_8px_rgba(0,0,0,0.06),0_1px_2px_rgba(0,0,0,0.03)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.18)]"
+          className="pointer-events-none absolute top-0 bottom-0 left-0 w-1/4 rounded-full bg-white/65 dark:bg-white/[0.16] backdrop-blur-md border border-white/75 dark:border-white/20 shadow-[0_2px_10px_rgba(0,0,0,0.07),inset_0_1px_1px_rgba(255,255,255,0.9)] dark:shadow-[0_2px_10px_rgba(0,0,0,0.22)]"
         />
 
         {items.map(({ key, label, path, Icon, countKey }) => {
