@@ -130,10 +130,6 @@ export function TenantDisparo({ tenantId, barbeiroId }: TenantDisparoProps) {
   };
 
   const handleSend = async () => {
-    if (!webhookUrl) {
-      toast.error("Configure o webhook em Mensagens primeiro");
-      return;
-    }
     if (selected.size === 0) {
       toast.error("Selecione pelo menos um cliente");
       return;
@@ -151,26 +147,28 @@ export function TenantDisparo({ tenantId, barbeiroId }: TenantDisparoProps) {
           cliente_id: c.id,
           cliente_nome: c.nome,
           cliente_telefone: c.telefone,
-          mensagem: mensagem.replace("{nome}", c.nome.split(" ")[0]),
+          mensagem: mensagem.replace(/\{nome\}/g, c.nome.split(" ")[0]),
         }));
 
       const whatsappInstance = await getWhatsAppInstance(barbeiroId);
 
-      const res = await fetch(webhookUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const { data: result, error: invokeError } = await supabase.functions.invoke("send-webhook-event", {
+        body: {
           evento: "disparo_mensagem_lote",
+          barbeiro_id: barbeiroId,
+          tenant_id: tenantId,
           total_contatos: contatos.length,
           contatos,
           programado: false,
           timestamp: new Date().toISOString(),
           mensagem_original: mensagem,
           whatsapp_instance: whatsappInstance,
-        }),
+        },
       });
 
-      if (!res.ok) throw new Error(`Webhook retornou ${res.status}`);
+      if (invokeError || !result?.success) {
+        throw new Error(result?.error || invokeError?.message || "Erro ao enviar via WhatsApp");
+      }
 
       await supabase.from("disparos_programados").insert({
         mensagem,
@@ -203,18 +201,6 @@ export function TenantDisparo({ tenantId, barbeiroId }: TenantDisparoProps) {
 
   if (!whatsAppConnected) {
     return <WhatsAppRequiredBanner variant="fullblock" basePath={`/tenant/admin`} />;
-  }
-
-  if (!webhookUrl) {
-    return (
-      <div className="flex flex-col items-center justify-center py-16 text-center">
-        <AlertTriangle className="h-12 w-12 text-amber-500 mb-4" />
-        <h3 className="font-semibold text-foreground mb-2">Webhook não configurado</h3>
-        <p className="text-sm text-muted-foreground max-w-md">
-          Para enviar mensagens, configure primeiro o webhook na seção "Mensagens" do menu lateral.
-        </p>
-      </div>
-    );
   }
 
   return (

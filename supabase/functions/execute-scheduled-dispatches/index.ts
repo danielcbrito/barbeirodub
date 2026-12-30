@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { requireInternalCaller } from '../_shared/internal-auth.ts'
+import { normalizePhoneForEvolution, sendEvolutionBatch } from '../_shared/evolution-client.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -129,23 +130,6 @@ Deno.serve(async (req) => {
 
     console.log(`[Scheduled Dispatches] Found ${dispatches.length} pending dispatch(es)`)
 
-    // Busca configuração do webhook
-    const { data: config, error: configError } = await supabase
-      .from('webhook_config')
-      .select('disparo_webhook_url, disparo_ativo')
-      .order('updated_at', { ascending: false, nullsFirst: false })
-      .order('created_at', { ascending: false, nullsFirst: false })
-      .limit(1)
-      .maybeSingle()
-
-    if (configError || !config?.disparo_webhook_url || !config?.disparo_ativo) {
-      console.error('[Scheduled Dispatches] Webhook not configured or inactive')
-      return new Response(
-        JSON.stringify({ error: 'Webhook not configured or inactive' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-
     // Cache de instâncias WhatsApp por tenant_id
     const whatsappCache = new Map<string, { instance_name: string; api_key: string; status: string } | null>()
 
@@ -223,12 +207,11 @@ Deno.serve(async (req) => {
           .map(id => profilesMap.get(id))
           .filter((p): p is Profile => !!p && !!p.telefone)
           .map(client => ({
-            cliente_id: client.id,
-            cliente_nome: client.nome,
-            cliente_telefone: client.telefone,
-            cliente_telefone_whatsapp: formatPhoneForWhatsApp(client.telefone!),
-            mensagem: dispatch.mensagem.replace('{nome}', client.nome)
+            id: client.id,
+            phone: normalizePhoneForEvolution(client.telefone),
+            text: dispatch.mensagem.replace(/\{nome\}/g, client.nome || 'Cliente'),
           }))
+          .filter(c => c.phone.length >= 10 && c.text.trim().length > 0)
 
         if (contatos.length === 0) {
           console.log(`[Scheduled Dispatches] No valid contacts for dispatch ${dispatch.id}`)
@@ -243,28 +226,17 @@ Deno.serve(async (req) => {
           continue
         }
 
-        // Enviar para o webhook COM whatsapp_instance do tenant correto
-        const response = await fetch(config.disparo_webhook_url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            evento: 'disparo_mensagem_lote',
-            total_contatos: contatos.length,
-            contatos: contatos,
-            programado: true,
-            disparo_id: dispatch.id,
-            tenant_id: tenantId,
-            data_programada: dispatch.data_programada,
-            data_programada_formatada: new Date(dispatch.data_programada).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }),
-            executado_em: new Date().toISOString(),
-            executado_em_formatado: new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }),
-            mensagem_original: dispatch.mensagem,
-            timestamp: new Date().toISOString(),
-            whatsapp_instance: whatsappInstance,
-          })
+        // Envio direto na Evolution API v2 com proteção anti-ban
+        const batchResult = await sendEvolutionBatch({
+          instanceName: whatsappInstance.instance_name,
+          contacts: contatos,
+          delayRangeMs: [5000, 10000],
+          pauseEvery: 15,
+          pauseMs: 45000,
+          typingDelayMs: 2000,
         })
 
-        const success = response.ok
+        const success = batchResult.sent > 0
 
         await supabase
           .from('disparos_programados')
@@ -274,7 +246,8 @@ Deno.serve(async (req) => {
             resultado: { 
               success, 
               total: contatos.length,
-              status: response.status,
+              sent: batchResult.sent,
+              failed: batchResult.failed,
               whatsapp_instance_name: whatsappInstance.instance_name,
             }
           })
@@ -282,24 +255,27 @@ Deno.serve(async (req) => {
 
         if (success) {
           processed++
-          console.log(`[Scheduled Dispatches] ✅ Dispatch ${dispatch.id} executed via ${whatsappInstance.instance_name} (${contatos.length} contacts)`)
+          console.log(`[Scheduled Dispatches] ✅ Dispatch ${dispatch.id} executed via ${whatsappInstance.instance_name} (${batchResult.sent}/${contatos.length} sent)`)
         } else {
           errors++
-          console.error(`[Scheduled Dispatches] ❌ Dispatch ${dispatch.id} failed with status ${response.status}`)
+          console.error(`[Scheduled Dispatches] ❌ Dispatch ${dispatch.id} failed (0/${contatos.length} sent)`)
         }
 
         await supabase.from('system_logs').insert({
           level: success ? 'info' : 'error',
           category: 'disparo_programado',
           message: success 
-            ? `Disparo programado executado: ${contatos.length} contatos via ${whatsappInstance.instance_name}`
-            : `Disparo programado falhou: status ${response.status}`,
+            ? `Disparo programado executado via Evolution: ${batchResult.sent}/${contatos.length} contatos (${whatsappInstance.instance_name})`
+            : `Disparo programado falhou via Evolution (0/${contatos.length})`,
           details: {
             dispatch_id: dispatch.id,
             tenant_id: tenantId,
             total: contatos.length,
+            sent: batchResult.sent,
+            failed: batchResult.failed,
             success,
             whatsapp_instance_name: whatsappInstance.instance_name,
+            errors: batchResult.errors.slice(0, 10),
           }
         })
 

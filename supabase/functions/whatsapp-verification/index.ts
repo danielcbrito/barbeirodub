@@ -1,5 +1,5 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { sendEvolutionText } from "../_shared/evolution-client.ts";
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 
@@ -8,19 +8,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-/**
- * Formata o número de telefone no padrão WhatsApp: NUMERO@s.whatsapp.net
- */
-function formatPhoneForWhatsApp(phone: string): string {
-  let cleaned = phone.replace(/\D/g, '');
-  if (!cleaned) return '';
-  // Se já vier com DDI (12+ dígitos), usa como está. Só prefixa 55
-  // quando é um número nacional BR (10-11 dígitos) para manter retrocompatibilidade.
-  if (cleaned.length <= 11 && !cleaned.startsWith('55')) {
-    cleaned = '55' + cleaned;
-  }
-  return `${cleaned}@s.whatsapp.net`;
-}
+const BARBEARIA_DUB_TENANT_ID = "73d61f2f-b369-41f3-8915-8e6de52d6378";
 
 /**
  * Gera um código numérico de 6 dígitos
@@ -29,14 +17,57 @@ function generateCode(): string {
   return Math.floor(100000 + Math.random() * 900000).toString();
 }
 
+async function findConnectedInstanceForTenant(
+  supabase: any,
+  tenantId: string,
+  knownOwnerUserId?: string | null,
+): Promise<{ instance_name: string; status: string } | null> {
+  const { data: tenantBarbers } = await supabase
+    .from('barbeiros')
+    .select('id, user_id')
+    .eq('tenant_id', tenantId)
+    .eq('ativo', true)
+    .is('deleted_at', null);
+
+  if (!tenantBarbers?.length) return null;
+
+  const ownerUserId = knownOwnerUserId
+    ?? (await supabase
+        .from('tenants')
+        .select('owner_user_id')
+        .eq('id', tenantId)
+        .maybeSingle()).data?.owner_user_id;
+
+  const ownerBarberIds = tenantBarbers
+    .filter((barber: { id: string; user_id: string | null }) => barber.user_id === ownerUserId)
+    .map((barber: { id: string }) => barber.id);
+  const tenantBarberIds = tenantBarbers.map((barber: { id: string }) => barber.id);
+
+  const findConnected = async (barberIds: string[]) => {
+    if (!barberIds.length) return null;
+    const { data } = await supabase
+      .from('whatsapp_instances')
+      .select('instance_name, status')
+      .in('barbeiro_id', barberIds)
+      .eq('status', 'connected')
+      .order('updated_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    return data;
+  };
+
+  const connected = (await findConnected(ownerBarberIds)) ?? (await findConnected(tenantBarberIds));
+  return connected ? { instance_name: connected.instance_name, status: connected.status } : null;
+}
+
 /**
- * Resolve a instância conectada do mesmo tenant do usuário.
- * Nunca usa instância fixa nem faz fallback para outra barbearia.
+ * Resolve a instância conectada do tenant do usuário.
+ * Para novos cadastros sem tenant vinculado, envia pelo número oficial da Barbearia DUB.
  */
 async function getWhatsAppInstance(
   supabase: any,
   userId: string,
-): Promise<{ instance_name: string; api_key: string; status: string } | null> {
+): Promise<{ instance_name: string; status: string } | null> {
   try {
     const [{ data: ownBarber }, { data: ownedTenant }, { data: clientTenant }] = await Promise.all([
       supabase
@@ -65,53 +96,21 @@ async function getWhatsAppInstance(
     ]);
 
     const tenantId = ownBarber?.tenant_id ?? ownedTenant?.id ?? clientTenant?.tenant_id ?? null;
-    if (!tenantId) {
-      console.info('[whatsapp-verification] Usuário ainda não possui tenant; envio segue sem instância vinculada');
-      return null;
+    if (tenantId) {
+      const tenantInst = await findConnectedInstanceForTenant(
+        supabase,
+        tenantId,
+        ownedTenant?.id === tenantId ? userId : null,
+      );
+      if (tenantInst) return tenantInst;
     }
 
-    const { data: tenantBarbers } = await supabase
-      .from('barbeiros')
-      .select('id, user_id')
-      .eq('tenant_id', tenantId)
-      .eq('ativo', true)
-      .is('deleted_at', null);
-
-    if (!tenantBarbers?.length) return null;
-
-    const ownerUserId = ownedTenant?.id === tenantId
-      ? userId
-      : (await supabase
-          .from('tenants')
-          .select('owner_user_id')
-          .eq('id', tenantId)
-          .maybeSingle()).data?.owner_user_id;
-    const ownerBarberIds = tenantBarbers
-      .filter((barber: { id: string; user_id: string | null }) => barber.user_id === ownerUserId)
-      .map((barber: { id: string }) => barber.id);
-    const tenantBarberIds = tenantBarbers.map((barber: { id: string }) => barber.id);
-
-    const findConnected = async (barberIds: string[]) => {
-      if (!barberIds.length) return null;
-      const { data } = await supabase
-        .from('whatsapp_instances')
-        .select('instance_name, api_key, status')
-        .in('barbeiro_id', barberIds)
-        .eq('status', 'connected')
-        .order('updated_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      return data;
-    };
-
-    const connected = (await findConnected(ownerBarberIds)) ?? (await findConnected(tenantBarberIds));
-    return connected
-      ? {
-          instance_name: connected.instance_name,
-          api_key: connected.api_key,
-          status: connected.status,
-        }
-      : null;
+    // Fallback oficial para novos cadastros sem tenant: Barbearia DUB
+    const dubInst = await findConnectedInstanceForTenant(supabase, BARBEARIA_DUB_TENANT_ID);
+    if (dubInst) {
+      console.info('[whatsapp-verification] Usando instância oficial Barbearia DUB:', dubInst.instance_name);
+      return dubInst;
+    }
   } catch (e) {
     console.warn('[whatsapp-verification] Não foi possível resolver a instância do tenant:', e);
   }
@@ -173,73 +172,35 @@ Deno.serve(async (req) => {
         );
       }
 
-      const { data: webhookConfig } = await supabase
-        .from('webhook_config')
-        .select('whatsapp_webhook_url, whatsapp_ativo, webhook_url, ativo')
-        .order('updated_at', { ascending: false })
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .single();
+      const mensagemWhatsApp = `Seu código de verificação é: *${code}*\n\nVálido por 5 minutos.`;
+      const whatsappInstance = await getWhatsAppInstance(supabase, user_id);
 
-      const webhookUrl = webhookConfig?.whatsapp_webhook_url || webhookConfig?.webhook_url;
-      const webhookAtivo = webhookConfig?.whatsapp_webhook_url 
-        ? webhookConfig?.whatsapp_ativo 
-        : webhookConfig?.ativo;
-
-      const mensagemWhatsApp = `${code}`;
-
-      if (webhookUrl && webhookAtivo) {
-        // Buscar instância WhatsApp para incluir no payload
-        const whatsappInstance = await getWhatsAppInstance(supabase, user_id);
-
-        const webhookPayload = {
-          evento: "verificacao_cadastro",
-          cliente_nome: user_name || "Cliente",
-          telefone: formatPhoneForWhatsApp(phone),
-          codigo: code,
-          mensagem: mensagemWhatsApp,
-          timestamp: new Date().toISOString(),
-          whatsapp_instance: whatsappInstance,
-        };
-
-        console.log('[whatsapp-verification] Enfileirando envio para webhook:', webhookUrl);
-        if (whatsappInstance) {
-          console.log('[whatsapp-verification] WhatsApp instance:', whatsappInstance.instance_name);
-        }
+      if (whatsappInstance) {
+        console.log('[whatsapp-verification] Enviando código direto via Evolution:', whatsappInstance.instance_name);
 
         EdgeRuntime.waitUntil((async () => {
-          let webhookSuccess = false;
-          let lastError: string | null = null;
-
-          try {
-            const response = await fetch(webhookUrl, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(webhookPayload),
-            });
-
-            if (response.ok) {
-              webhookSuccess = true;
-              console.log('[whatsapp-verification] Webhook enviado com sucesso');
-            } else {
-              lastError = `HTTP ${response.status}: ${await response.text()}`;
-              console.warn('[whatsapp-verification] Falha ao enviar webhook:', lastError);
-            }
-          } catch (err: unknown) {
-            lastError = err instanceof Error ? err.message : String(err);
-            console.warn('[whatsapp-verification] Erro ao enviar webhook:', lastError);
-          }
+          const evoRes = await sendEvolutionText({
+            instanceName: whatsappInstance.instance_name,
+            phone,
+            text: mensagemWhatsApp,
+            delayMs: 800,
+          });
 
           try {
             await supabase.from('system_logs').insert({
-              level: webhookSuccess ? 'info' : 'warn',
+              level: evoRes.ok ? 'info' : 'warn',
               category: 'whatsapp_verification',
-              message: webhookSuccess 
-                ? 'Código de verificação enviado via webhook' 
-                : 'Falha ao enviar código via webhook',
-              details: { 
-                user_id, phone, webhook_success: webhookSuccess, error: lastError,
-                whatsapp_instance_name: whatsappInstance?.instance_name || null,
+              message: evoRes.ok
+                ? 'Código de verificação enviado via Evolution'
+                : 'Falha ao enviar código via Evolution',
+              details: {
+                user_id,
+                phone,
+                provider: 'evolution_direct',
+                success: evoRes.ok,
+                status_code: evoRes.status,
+                error: evoRes.error || null,
+                whatsapp_instance_name: whatsappInstance.instance_name,
               },
               user_id,
             });
@@ -248,7 +209,14 @@ Deno.serve(async (req) => {
           }
         })());
       } else {
-        console.warn('[whatsapp-verification] Webhook não configurado ou inativo');
+        console.warn('[whatsapp-verification] Nenhuma instância WhatsApp conectada (nem Barbearia DUB)');
+        await supabase.from('system_logs').insert({
+          level: 'warn',
+          category: 'whatsapp_verification',
+          message: 'Código gerado, mas nenhuma instância WhatsApp conectada para envio',
+          details: { user_id, phone, provider: 'evolution_direct' },
+          user_id,
+        });
       }
 
       return new Response(
@@ -454,55 +422,48 @@ Deno.serve(async (req) => {
         );
       }
 
-      const { data: webhookConfigResend } = await supabase
-        .from('webhook_config')
-        .select('whatsapp_webhook_url, whatsapp_ativo, webhook_url, ativo')
-        .order('updated_at', { ascending: false })
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .single();
-
-      const resendWebhookUrl = webhookConfigResend?.whatsapp_webhook_url || webhookConfigResend?.webhook_url;
-      const resendWebhookAtivo = webhookConfigResend?.whatsapp_webhook_url 
-        ? webhookConfigResend?.whatsapp_ativo 
-        : webhookConfigResend?.ativo;
-
-      if (!resendWebhookUrl || !resendWebhookAtivo) {
+      const whatsappInstance = await getWhatsAppInstance(supabase, user_id);
+      if (!whatsappInstance) {
         return new Response(
-          JSON.stringify({ 
-            success: true, 
-            message: "Código gerado (webhook não configurado)" 
+          JSON.stringify({
+            success: false,
+            error: "WhatsApp de envio desconectado no momento. Tente novamente em instantes.",
           }),
-          { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 503 }
         );
       }
 
-      // Buscar instância WhatsApp para incluir no payload
-      const whatsappInstance = await getWhatsAppInstance(supabase, user_id);
+      const resendMensagemWhatsApp = `Seu novo código de verificação é: *${newCode}*\n\nVálido por 5 minutos.`;
+      const evoRes = await sendEvolutionText({
+        instanceName: whatsappInstance.instance_name,
+        phone: lastCode.phone,
+        text: resendMensagemWhatsApp,
+        delayMs: 800,
+      });
 
-      const resendMensagemWhatsApp = `${newCode}`;
+      await supabase.from('system_logs').insert({
+        level: evoRes.ok ? 'info' : 'warn',
+        category: 'whatsapp_verification',
+        message: evoRes.ok
+          ? 'Código reenviado via Evolution'
+          : 'Falha ao reenviar código via Evolution',
+        details: {
+          user_id,
+          phone: lastCode.phone,
+          provider: 'evolution_direct',
+          success: evoRes.ok,
+          status_code: evoRes.status,
+          error: evoRes.error || null,
+          whatsapp_instance_name: whatsappInstance.instance_name,
+        },
+        user_id,
+      });
 
-      const webhookPayload = {
-        evento: "verificacao_cadastro",
-        cliente_nome: lastCode.user_name || "Cliente",
-        telefone: formatPhoneForWhatsApp(lastCode.phone),
-        codigo: newCode,
-        mensagem: resendMensagemWhatsApp,
-        timestamp: new Date().toISOString(),
-        whatsapp_instance: whatsappInstance,
-      };
-
-      try {
-        await fetch(resendWebhookUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(webhookPayload),
-        });
-        if (whatsappInstance) {
-          console.log('[whatsapp-verification] Resend com WhatsApp instance:', whatsappInstance.instance_name);
-        }
-      } catch (webhookErr) {
-        console.warn('[whatsapp-verification] Erro no webhook:', webhookErr);
+      if (!evoRes.ok) {
+        return new Response(
+          JSON.stringify({ success: false, error: "Não foi possível enviar o código no WhatsApp agora." }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 502 }
+        );
       }
 
       return new Response(

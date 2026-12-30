@@ -884,19 +884,6 @@ export function AdminDisparo({ tenantId, basePath = "/admin", barbeiroId, canSel
   /* ═══════════════════════════════════════════════ */
 
   const handleSendMessages = async () => {
-    const { data: config, error: configError } = await supabase
-      .from("webhook_config")
-      .select("disparo_webhook_url, disparo_ativo")
-      .order("updated_at", { ascending: false })
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (configError || !config?.disparo_webhook_url || !config?.disparo_ativo) {
-      toast.error("Webhook de disparo não configurado. Configure em TI > Webhooks");
-      return;
-    }
-
     setSending(true);
     try {
       const selectedList = clients.filter((c) => selectedClients.has(c.id));
@@ -911,24 +898,24 @@ export function AdminDisparo({ tenantId, basePath = "/admin", barbeiroId, canSel
       // Buscar instância WhatsApp conectada
       const whatsappInstance = await getWhatsAppInstance(effectiveBarbeiroId);
 
-      const response = await fetch(config.disparo_webhook_url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const { data: result, error: invokeError } = await supabase.functions.invoke("send-webhook-event", {
+        body: {
           evento: "disparo_mensagem_lote",
+          barbeiro_id: effectiveBarbeiroId,
+          tenant_id: effectiveTenantId,
           total_contatos: contatos.length,
           contatos,
           timestamp: new Date().toISOString(),
           whatsapp_instance: whatsappInstance,
-        }),
+        },
       });
 
-      if (response.ok) {
+      if (!invokeError && result?.success) {
         const count = contatos.length;
         resetFlow();
         setSuccessScreen({ type: "sent", count });
       } else {
-        toast.error("Erro ao enviar. Verifique o webhook.");
+        toast.error(result?.error || invokeError?.message || "Erro ao enviar. Verifique se o WhatsApp está conectado.");
       }
 
       await supabase.from("system_logs").insert({
@@ -970,42 +957,7 @@ export function AdminDisparo({ tenantId, basePath = "/admin", barbeiroId, canSel
 
       if (error) throw error;
 
-      const { data: config } = await supabase
-        .from("webhook_config")
-        .select("disparo_webhook_url, disparo_ativo")
-        .order("updated_at", { ascending: false })
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (config?.disparo_webhook_url && config?.disparo_ativo) {
-        const selectedList = clients.filter((c) => selectedClients.has(c.id));
-        const contatos = selectedList.map((client) => ({
-          cliente_id: client.id,
-          cliente_nome: client.nome,
-          cliente_telefone: client.telefone,
-          cliente_telefone_whatsapp: formatPhoneForWhatsApp(client.telefone!),
-          mensagem: message.replace("{nome}", client.nome),
-        }));
-
-        await fetch(config.disparo_webhook_url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            evento: "disparo_agendado",
-            tipo: "notificacao_agendamento",
-            disparo_id: inserted.id,
-            total_contatos: contatos.length,
-            contatos,
-            data_programada: scheduledTime.toISOString(),
-            data_programada_formatada: format(scheduledTime, "dd/MM/yyyy 'às' HH:mm", { locale: ptBR }),
-            agendado_em: new Date().toISOString(),
-            agendado_em_formatado: format(new Date(), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR }),
-            mensagem_original: message,
-            timestamp: new Date().toISOString(),
-          }),
-        });
-      }
+      void inserted;
 
       const count = Array.from(selectedClients).length;
       const dateStr = format(scheduledTime, "dd/MM 'às' HH:mm", { locale: ptBR });
@@ -1027,19 +979,6 @@ export function AdminDisparo({ tenantId, basePath = "/admin", barbeiroId, canSel
   };
 
   const handleExecuteNow = async (dispatch: ScheduledDispatch) => {
-    const { data: config, error: configError } = await supabase
-      .from("webhook_config")
-      .select("disparo_webhook_url, disparo_ativo")
-      .order("updated_at", { ascending: false })
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (configError || !config?.disparo_webhook_url || !config?.disparo_ativo) {
-      toast.error("Webhook não configurado");
-      return;
-    }
-
     try {
       const selectedList = clients.filter((c) => dispatch.contatos_ids.includes(c.id));
       const contatos = selectedList.map((client) => ({
@@ -1047,17 +986,17 @@ export function AdminDisparo({ tenantId, basePath = "/admin", barbeiroId, canSel
         cliente_nome: client.nome,
         cliente_telefone: client.telefone,
         cliente_telefone_whatsapp: formatPhoneForWhatsApp(client.telefone!),
-        mensagem: dispatch.mensagem.replace("{nome}", client.nome),
+        mensagem: dispatch.mensagem.replace(/\{nome\}/g, client.nome),
       }));
 
       // Buscar instância WhatsApp conectada
       const whatsappInstance = await getWhatsAppInstance(effectiveBarbeiroId);
 
-      const response = await fetch(config.disparo_webhook_url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const { data: result, error: invokeError } = await supabase.functions.invoke("send-webhook-event", {
+        body: {
           evento: "disparo_mensagem_lote",
+          barbeiro_id: effectiveBarbeiroId,
+          tenant_id: effectiveTenantId,
           total_contatos: contatos.length,
           contatos,
           programado: true,
@@ -1069,10 +1008,10 @@ export function AdminDisparo({ tenantId, basePath = "/admin", barbeiroId, canSel
           mensagem_original: dispatch.mensagem,
           timestamp: new Date().toISOString(),
           whatsapp_instance: whatsappInstance,
-        }),
+        },
       });
 
-      if (response.ok) {
+      if (!invokeError && result?.success) {
         await supabase
           .from("disparos_programados")
           .update({ executado: true, executado_em: new Date().toISOString(), resultado: { success: true, total: contatos.length } })
@@ -1080,7 +1019,7 @@ export function AdminDisparo({ tenantId, basePath = "/admin", barbeiroId, canSel
         toast.success(`${contatos.length} mensagem(ns) enviada(s)`);
         loadScheduledDispatches();
       } else {
-        toast.error("Erro ao executar");
+        toast.error(result?.error || invokeError?.message || "Erro ao executar");
       }
     } catch (error) {
       console.error(error);

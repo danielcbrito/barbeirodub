@@ -1,22 +1,17 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import {
+  formatPhoneForWhatsAppJid,
+  normalizePhoneForEvolution,
+  sendEvolutionBatch,
+  sendEvolutionText,
+} from "../_shared/evolution-client.ts";
+
+declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
-
-/**
- * Formata o número de telefone no padrão WhatsApp: NUMERO@s.whatsapp.net
- */
-function formatPhoneForWhatsApp(phone: string | null | undefined): string {
-  if (!phone) return '';
-  let cleaned = phone.replace(/\D/g, '');
-  if (!cleaned) return '';
-  if (!cleaned.startsWith('55')) {
-    cleaned = '55' + cleaned;
-  }
-  return `${cleaned}@s.whatsapp.net`;
-}
 
 /**
  * Mapeamento de evento → slug do template no banco
@@ -107,63 +102,49 @@ Deno.serve(async (req) => {
 
     console.log('[send-webhook-event] Evento recebido:', raw.evento);
 
-    // ── 1. Buscar config do webhook ──────────────────────────
-    const { data: config, error: configError } = await supabase
-      .from('webhook_config')
-      .select('webhook_url, ativo')
-      .order('updated_at', { ascending: false })
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .single();
+    // ── 1. Variáveis base vindas do payload ──────────────────
+    const firstContact = Array.isArray(raw.contatos) && raw.contatos.length > 0 ? raw.contatos[0] : null;
 
-    if (configError || !config?.webhook_url || !config?.ativo) {
-      console.log('[send-webhook-event] Webhook não configurado ou inativo');
-      return new Response(
-        JSON.stringify({ success: false, error: 'Webhook não configurado ou inativo' }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
-      );
-    }
-
-    // ── 2. Variáveis base vindas do payload ──────────────────
     let evento        = raw.evento || 'evento_desconhecido';
     let evento_id     = raw.evento_id || crypto.randomUUID();
     let descricao     = raw.descricao || null;
     let timestamp     = raw.timestamp || new Date().toISOString();
 
     let agendamento_id    = raw.agendamento_id || null;
-    let data_agendamento  = raw.data || null;
-    let hora              = raw.hora || null;
+    let data_agendamento  = raw.data || raw.agendamento?.data || null;
+    let hora              = raw.hora || raw.agendamento?.hora || null;
     let duracao_minutos   = raw.duracao_minutos || null;
-    let status            = raw.status || null;
+    let status            = raw.status || raw.agendamento?.status || null;
     let tipo_agendamento  = raw.tipo_agendamento || null;
     let observacoes       = raw.observacoes || null;
 
     let servico_id  = raw.servico_id || null;
-    let servico     = raw.servico || null;
+    let servico     = raw.servico || raw.agendamento?.servico || null;
 
-    let preco                   = raw.preco ?? null;
-    let valor_total             = raw.valor_total ?? null;
+    let preco                   = raw.preco ?? raw.agendamento?.preco ?? null;
+    let valor_total             = raw.valor_total ?? preco ?? null;
     let valor_pago_app          = raw.valor_pago_app ?? null;
     let valor_pago_creditos     = raw.valor_pago_creditos ?? null;
     let metodo_pagamento        = raw.metodo_pagamento || null;
     let saldo_creditos_restante = raw.saldo_creditos_restante ?? null;
 
-    let cliente_id                = raw.cliente_id || null;
-    let cliente_nome              = raw.cliente_nome || null;
-    let cliente_telefone          = raw.cliente_telefone || null;
-    let cliente_telefone_whatsapp = raw.cliente_telefone_whatsapp || null;
+    let cliente_id                = raw.cliente_id || firstContact?.cliente_id || null;
+    let cliente_nome              = raw.cliente_nome || firstContact?.cliente_nome || null;
+    let cliente_telefone          = raw.cliente_telefone || firstContact?.cliente_telefone || firstContact?.cliente_telefone_whatsapp || null;
+    let cliente_telefone_whatsapp = raw.cliente_telefone_whatsapp || firstContact?.cliente_telefone_whatsapp || null;
     let cliente_email             = raw.cliente_email || null;
     let cliente_cpf               = raw.cliente_cpf || null;
 
-    let barbeiro_id   = raw.barbeiro_id || null;
-    let barbeiro_nome = raw.barbeiro_nome || null;
+    let barbeiro_id   = raw.barbeiro_id || raw.whatsapp_instance?.barbeiro_id || null;
+    let barbeiro_nome = raw.barbeiro_nome || raw.agendamento?.barbeiro || raw.whatsapp_instance?.barbeiro_nome || null;
+    let tenant_id     = raw.tenant_id || raw.metadata?.tenant_id || null;
 
     let mensagem_barbeiro = raw.mensagem_barbeiro || null;
-    let mensagem          = raw.mensagem || null;
+    let mensagem          = raw.mensagem || firstContact?.mensagem || null;
     let motivo            = raw.motivo || null;
     let detalhes          = raw.detalhes || null;
 
-    let whatsapp_instance = raw.whatsapp_instance || null;
+    let whatsapp_instance: { instance_name: string; status: string } | null = null;
 
     // ── 3. Enriquecer com dados do agendamento se faltam ─────
     if (agendamento_id && (!servico || !data_agendamento || !hora || !barbeiro_id)) {
@@ -219,8 +200,8 @@ Deno.serve(async (req) => {
     }
 
     // Garantir formato WhatsApp
-    if (cliente_telefone) {
-      cliente_telefone_whatsapp = formatPhoneForWhatsApp(cliente_telefone);
+    if (cliente_telefone || cliente_telefone_whatsapp) {
+      cliente_telefone_whatsapp = formatPhoneForWhatsAppJid(cliente_telefone || cliente_telefone_whatsapp);
     }
 
     // ── 5. Enriquecer dados do barbeiro ──────────────────────
@@ -240,13 +221,11 @@ Deno.serve(async (req) => {
       }
     }
 
-    // ── 6. Buscar instância WhatsApp do TENANT do barbeiro ──
+    // ── 6. Resolver instância WhatsApp conectada (isolada por barbeiro/tenant) ──
     // Se não houver instância conectada → NÃO envia mensagem
-    whatsapp_instance = null;
     try {
-      // Descobrir tenant_id do barbeiro
-      let tenantId: string | null = null;
-      if (barbeiro_id) {
+      let tenantId: string | null = tenant_id;
+      if (!tenantId && barbeiro_id) {
         const { data: barbData } = await supabase
           .from('barbeiros')
           .select('tenant_id')
@@ -255,8 +234,37 @@ Deno.serve(async (req) => {
         tenantId = barbData?.tenant_id || null;
       }
 
-      if (tenantId) {
-        // Prioridade 1: instância do owner do tenant
+      // Prioridade 0: instância explicitamente informada (ex: gatilho do banco) e verificada como connected
+      const requestedInstanceName = raw.whatsapp_instance?.instance_name;
+      if (requestedInstanceName) {
+        const { data: verifiedInst } = await supabase
+          .from('whatsapp_instances')
+          .select('instance_name, status')
+          .eq('instance_name', requestedInstanceName)
+          .eq('status', 'connected')
+          .maybeSingle();
+        if (verifiedInst) {
+          whatsapp_instance = { instance_name: verifiedInst.instance_name, status: verifiedInst.status };
+        }
+      }
+
+      // Prioridade 1: instância conectada do próprio barbeiro
+      if (!whatsapp_instance && barbeiro_id) {
+        const { data: barbInst } = await supabase
+          .from('whatsapp_instances')
+          .select('instance_name, status')
+          .eq('barbeiro_id', barbeiro_id)
+          .eq('status', 'connected')
+          .order('updated_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (barbInst) {
+          whatsapp_instance = { instance_name: barbInst.instance_name, status: barbInst.status };
+        }
+      }
+
+      if (!whatsapp_instance && tenantId) {
+        // Prioridade 2: instância do owner do tenant
         const { data: tenant } = await supabase
           .from('tenants')
           .select('owner_user_id')
@@ -264,7 +272,6 @@ Deno.serve(async (req) => {
           .maybeSingle();
 
         if (tenant?.owner_user_id) {
-          // Primeiro encontrar barbeiros do owner neste tenant
           const { data: ownerBarbers } = await supabase
             .from('barbeiros')
             .select('id')
@@ -272,11 +279,10 @@ Deno.serve(async (req) => {
             .eq('user_id', tenant.owner_user_id);
 
           if (ownerBarbers?.length) {
-            const ownerBarberIds = ownerBarbers.map(b => b.id);
-            // Buscar instância conectada APENAS dos barbeiros do owner
+            const ownerBarberIds = ownerBarbers.map((b: { id: string }) => b.id);
             const { data: ownerInst } = await supabase
               .from('whatsapp_instances')
-              .select('instance_name, api_key, status')
+              .select('instance_name, status')
               .in('barbeiro_id', ownerBarberIds)
               .eq('status', 'connected')
               .order('updated_at', { ascending: false })
@@ -284,16 +290,12 @@ Deno.serve(async (req) => {
               .maybeSingle();
 
             if (ownerInst) {
-              whatsapp_instance = {
-                instance_name: ownerInst.instance_name,
-                api_key: ownerInst.api_key,
-                status: ownerInst.status,
-              };
+              whatsapp_instance = { instance_name: ownerInst.instance_name, status: ownerInst.status };
             }
           }
         }
 
-        // Prioridade 2: qualquer instância do mesmo tenant
+        // Prioridade 3: qualquer instância do mesmo tenant
         if (!whatsapp_instance) {
           const { data: tenantBarbers } = await supabase
             .from('barbeiros')
@@ -301,10 +303,10 @@ Deno.serve(async (req) => {
             .eq('tenant_id', tenantId);
 
           if (tenantBarbers?.length) {
-            const ids = tenantBarbers.map(b => b.id);
+            const ids = tenantBarbers.map((b: { id: string }) => b.id);
             const { data: tenantInst } = await supabase
               .from('whatsapp_instances')
-              .select('instance_name, api_key, status')
+              .select('instance_name, status')
               .in('barbeiro_id', ids)
               .eq('status', 'connected')
               .order('updated_at', { ascending: false })
@@ -312,31 +314,9 @@ Deno.serve(async (req) => {
               .maybeSingle();
 
             if (tenantInst) {
-              whatsapp_instance = {
-                instance_name: tenantInst.instance_name,
-                api_key: tenantInst.api_key,
-                status: tenantInst.status,
-              };
+              whatsapp_instance = { instance_name: tenantInst.instance_name, status: tenantInst.status };
             }
           }
-        }
-      } else if (barbeiro_id) {
-        // Sem tenant → buscar instância do próprio barbeiro
-        const { data: barbInst } = await supabase
-          .from('whatsapp_instances')
-          .select('instance_name, api_key, status')
-          .eq('barbeiro_id', barbeiro_id)
-          .eq('status', 'connected')
-          .order('updated_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
-
-        if (barbInst) {
-          whatsapp_instance = {
-            instance_name: barbInst.instance_name,
-            api_key: barbInst.api_key,
-            status: barbInst.status,
-          };
         }
       }
 
@@ -351,9 +331,81 @@ Deno.serve(async (req) => {
       }
     } catch (e) {
       console.warn('[send-webhook-event] Erro ao buscar instância WhatsApp:', e);
+      return new Response(
+        JSON.stringify({ success: false, error: 'Erro ao resolver instância WhatsApp' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
+      );
     }
 
-    // ── 7. Gerar mensagem do template (se não veio pronta) ───
+    // ── 7A. Fluxo em lote (disparo_mensagem_lote com múltiplos contatos) ──
+    if (evento === 'disparo_mensagem_lote' && Array.isArray(raw.contatos) && raw.contatos.length > 0) {
+      const batchContacts = raw.contatos
+        .map((c: any) => ({
+          id: c.cliente_id,
+          phone: normalizePhoneForEvolution(c.cliente_telefone || c.cliente_telefone_whatsapp),
+          text: (c.mensagem || mensagem || '').trim(),
+        }))
+        .filter((c: { phone: string; text: string }) => c.phone.length >= 10 && c.text.length > 0);
+
+      if (batchContacts.length === 0) {
+        return new Response(
+          JSON.stringify({ success: false, error: 'Nenhum contato válido para envio' }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
+        );
+      }
+
+      const instanceName = whatsapp_instance.instance_name;
+      const runBatch = async () => {
+        const result = await sendEvolutionBatch({
+          instanceName,
+          contacts: batchContacts,
+          delayRangeMs: [5000, 10000],
+          pauseEvery: 15,
+          pauseMs: 45000,
+          typingDelayMs: 2000,
+        });
+
+        await supabase.from('system_logs').insert({
+          level: result.failed === 0 ? 'info' : result.sent > 0 ? 'warn' : 'error',
+          category: 'evolution_direct',
+          message: `Disparo em lote: ${result.sent}/${result.total} enviados via ${instanceName}`,
+          details: {
+            evento,
+            evento_id,
+            barbeiro_id,
+            tenant_id,
+            instance_name: instanceName,
+            total: result.total,
+            sent: result.sent,
+            failed: result.failed,
+            errors: result.errors.slice(0, 10),
+          },
+        });
+        return result;
+      };
+
+      if (batchContacts.length <= 3) {
+        const result = await runBatch();
+        return new Response(
+          JSON.stringify({ success: result.sent > 0, evento_id, ...result, instance_name: instanceName }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      EdgeRuntime.waitUntil(runBatch());
+      return new Response(
+        JSON.stringify({
+          success: true,
+          queued: true,
+          evento_id,
+          total: batchContacts.length,
+          instance_name: instanceName,
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // ── 7B. Gerar mensagem do template (se não veio pronta) ──
     if (!mensagem && evento !== 'disparo_mensagem') {
       const primeiroNome = cliente_nome?.split(' ')[0] || 'Cliente';
       const dataFormatada = data_agendamento
@@ -379,102 +431,60 @@ Deno.serve(async (req) => {
       });
     }
 
-    // ── 8. Montar payload FINAL padronizado ──────────────────
-    // TODOS os campos SEMPRE presentes, mesmo que null
-    const finalPayload = {
-      // Identificação do evento
-      evento,
-      evento_id,
-      descricao,
-      timestamp,
-
-      // Agendamento
-      agendamento_id,
-      data: data_agendamento,
-      hora,
-      duracao_minutos,
-      status,
-      tipo_agendamento,
-      observacoes,
-
-      // Serviço
-      servico_id,
-      servico,
-
-      // Financeiro
-      preco,
-      valor_total,
-      valor_pago_app,
-      valor_pago_creditos,
-      metodo_pagamento,
-      saldo_creditos_restante,
-
-      // Cliente
-      cliente_id,
-      cliente_nome,
-      cliente_telefone,
-      cliente_telefone_whatsapp,
-      cliente_email,
-      cliente_cpf,
-
-      // Barbeiro
-      barbeiro_id,
-      barbeiro_nome,
-
-      // Mensagens
-      mensagem,
-      mensagem_barbeiro,
-      motivo,
-
-      // WhatsApp (SEMPRE presente)
-      whatsapp_instance,
-
-      // Extras
-      detalhes,
-    };
-
-    console.log('[send-webhook-event] Enviando para:', config.webhook_url);
-    console.log('[send-webhook-event] WhatsApp:', cliente_telefone_whatsapp);
-    console.log('[send-webhook-event] Instance:', whatsapp_instance?.instance_name || 'N/A');
-
-    // ── 9. Enviar ────────────────────────────────────────────
-    const webhookResponse = await fetch(config.webhook_url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(finalPayload),
-    });
-
-    if (!webhookResponse.ok) {
-      const errorText = await webhookResponse.text();
-      console.error('[send-webhook-event] Webhook erro:', webhookResponse.status, errorText);
-
-      await supabase.from('system_logs').insert({
-        level: 'error',
-        category: 'webhook',
-        message: `Falha ao enviar evento ${evento}`,
-        details: {
-          evento,
-          evento_id,
-          cliente_id,
-          barbeiro_id,
-          status_code: webhookResponse.status,
-          error: errorText,
-          whatsapp_instance_name: whatsapp_instance?.instance_name || null,
-        },
-      });
-
+    // ── 8. Enviar diretamente para Evolution API v2 ──────────
+    const targetPhone = normalizePhoneForEvolution(cliente_telefone || cliente_telefone_whatsapp);
+    if (!targetPhone || !mensagem) {
+      console.warn('[send-webhook-event] Telefone ou mensagem ausente:', { hasPhone: !!targetPhone, hasMsg: !!mensagem });
       return new Response(
-        JSON.stringify({ success: false, error: `Webhook retornou status ${webhookResponse.status}` }),
+        JSON.stringify({ success: false, error: 'Telefone do cliente ou mensagem ausente' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
       );
     }
 
-    console.log('[send-webhook-event] ✅ Enviado com sucesso');
+    console.log('[send-webhook-event] Enviando direto na Evolution:', {
+      evento,
+      instance: whatsapp_instance.instance_name,
+      phonePrefix: targetPhone.slice(0, 4) + '****',
+    });
+
+    const evoResult = await sendEvolutionText({
+      instanceName: whatsapp_instance.instance_name,
+      phone: targetPhone,
+      text: mensagem,
+      delayMs: 1200,
+    });
+
+    if (!evoResult.ok) {
+      console.error('[send-webhook-event] Evolution erro:', evoResult.status, evoResult.error);
+
+      await supabase.from('system_logs').insert({
+        level: 'error',
+        category: 'evolution_direct',
+        message: `Falha ao enviar evento ${evento} via Evolution`,
+        details: {
+          evento,
+          evento_id,
+          agendamento_id,
+          cliente_id,
+          barbeiro_id,
+          status_code: evoResult.status,
+          error: evoResult.error,
+          whatsapp_instance_name: whatsapp_instance.instance_name,
+        },
+      });
+
+      return new Response(
+        JSON.stringify({ success: false, error: evoResult.error || `Evolution retornou status ${evoResult.status}` }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
+      );
+    }
+
+    console.log('[send-webhook-event] ✅ Enviado com sucesso via Evolution');
 
     await supabase.from('system_logs').insert({
       level: 'info',
-      category: 'webhook',
-      message: `Evento ${evento} enviado`,
+      category: 'evolution_direct',
+      message: `Evento ${evento} enviado via Evolution`,
       details: {
         evento,
         evento_id,
@@ -482,12 +492,12 @@ Deno.serve(async (req) => {
         cliente_id,
         barbeiro_id,
         cliente_telefone_whatsapp,
-        whatsapp_instance_name: whatsapp_instance?.instance_name || null,
+        whatsapp_instance_name: whatsapp_instance.instance_name,
       },
     });
 
     return new Response(
-      JSON.stringify({ success: true, evento_id }),
+      JSON.stringify({ success: true, evento_id, instance_name: whatsapp_instance.instance_name }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {

@@ -175,20 +175,6 @@ export default function VacationMode() {
   const handleSendVacationNotification = async () => {
     setSendingNotification(true);
     try {
-      const { data: config, error: configError } = await supabase
-        .from('webhook_config')
-        .select('disparo_webhook_url, disparo_ativo')
-        .order('updated_at', { ascending: false })
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (configError || !config?.disparo_webhook_url || !config?.disparo_ativo) {
-        toast.error('Webhook de disparo não configurado. Configure em TI > Webhooks');
-        setSendingNotification(false);
-        return;
-      }
-
       const { data: clients, error: clientsError } = await supabase
         .from('profiles')
         .select('id, nome, telefone')
@@ -228,23 +214,21 @@ export default function VacationMode() {
       // Buscar instância WhatsApp conectada
       const whatsappInstance = await getWhatsAppInstance();
 
-      const response = await fetch(config.disparo_webhook_url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const { data: result, error: invokeError } = await supabase.functions.invoke('send-webhook-event', {
+        body: {
           evento: 'disparo_mensagem_lote',
           tipo: 'aviso_ferias',
           total_contatos: contatos.length,
           contatos,
           timestamp: new Date().toISOString(),
           whatsapp_instance: whatsappInstance,
-        }),
+        },
       });
 
-      if (response.ok) {
+      if (!invokeError && result?.success) {
         toast.success(`Aviso de férias enviado para ${contatos.length} cliente(s)`);
       } else {
-        toast.error('Erro ao enviar notificações. Verifique o webhook.');
+        toast.error(result?.error || invokeError?.message || 'Erro ao enviar notificações. Verifique o WhatsApp.');
       }
 
       await supabase.from('system_logs').insert({
