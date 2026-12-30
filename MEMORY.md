@@ -1,0 +1,1 @@
+- [Security hardening (webhook auth, wallet 403 guards, disposable-email signup, tenant plan isolation)](memory/security-hardening-2026-12-26.md) — committed 562c713, pushed to origin main (publishes to Lovable)
