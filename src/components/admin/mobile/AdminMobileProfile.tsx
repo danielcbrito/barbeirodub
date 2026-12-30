@@ -8,11 +8,9 @@ import { AvatarEditSheet } from "@/components/admin/mobile/AvatarEditSheet";
 import {
   Loader2, ImagePlus,
   ChevronRight, LogOut,
-  Star, MessageSquare, ArrowRight, Pencil,
+  Star, MessageSquare, Pencil,
 } from "lucide-react";
-import icon3dDisparo from "@/assets/icon-3d-disparo.png";
-import icon3dWhatsapp from "@/assets/icon-3d-whatsapp.png";
-import icon3dCampanhas from "@/assets/icon-3d-campanhas.png";
+import { ProfileQuickActionCards } from "@/components/profile/ProfileQuickActionCards";
 import defaultProfileBanner from "@/assets/profile-banner-default.jpg";
 import { CopyCode } from "@/components/ui/copy-code-button";
 import { BarberShareLinkCard } from "@/components/barber/BarberShareLinkModal";
@@ -369,259 +367,176 @@ export function AdminMobileProfile({ basePath = "/admin", isTenant = false }: Ad
           }}
         >
 
-        {/* ═══ HEADER ABAIXO DO BANNER — nome 100% abaixo da imagem de capa e avatar destacado (98px) com lápis ═══ */}
-        <div className="relative px-5 pt-0 pb-2">
-          <div className="flex items-start gap-4">
-            {/* Avatar em destaque com botão de lápis para editar a foto */}
+          {/* ═══ HEADER ABAIXO DO BANNER — nome 100% abaixo da imagem de capa e avatar destacado (98px) com lápis ═══ */}
+          <div className="relative px-5 pt-0 pb-2">
+            <div className="flex items-start gap-4">
+              {/* Avatar em destaque com botão de lápis para editar a foto */}
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="relative flex-shrink-0 -mt-12 rounded-full group active:scale-[0.97] transition-transform cursor-pointer"
+                aria-label="Editar foto de perfil"
+              >
+                <Avatar className="h-[98px] w-[98px] border-[3.5px] border-background shadow-[0_10px_28px_rgba(0,0,0,0.16)]">
+                  <AvatarImage src={avatarUrl || undefined} alt="Admin" className="object-cover" />
+                  <AvatarFallback className="bg-secondary text-foreground text-2xl font-semibold">{initials}</AvatarFallback>
+                </Avatar>
+                <span
+                  className="absolute bottom-0 right-0 h-8 w-8 rounded-full bg-foreground text-background border-[2.5px] border-background shadow-md flex items-center justify-center transition-transform duration-150 group-hover:scale-105"
+                  aria-hidden="true"
+                >
+                  <Pencil className="w-3.5 h-3.5 stroke-[2.2]" />
+                </span>
+              </button>
+
+              {/* Nome + subtítulo — posicionados totalmente abaixo da imagem de capa para leitura nítida */}
+              <div className="min-w-0 flex-1 pt-2.5 pb-1">
+                <h2 className="text-[20px] font-bold text-foreground leading-tight truncate">
+                  {profileName || "Administrador"}
+                </h2>
+                <div className="flex items-center gap-2 mt-1">
+                  {tenantName && (
+                    <span className="text-[12.5px] text-muted-foreground truncate">
+                      {tenantName}
+                    </span>
+                  )}
+                  {tenantName && (
+                    <span className="text-muted-foreground/30 text-[10px]">•</span>
+                  )}
+                  <span className="inline-flex items-center gap-1 text-[11.5px] text-muted-foreground shrink-0">
+                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                    <span className="font-semibold text-foreground">4.9</span>
+                  </span>
+                  {unitsCount > 1 && (
+                    <>
+                      <span className="text-muted-foreground/30 text-[10px]">•</span>
+                      <span className="text-[11px] text-muted-foreground shrink-0">
+                        {unitsCount} unidades
+                      </span>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Link de agendamento — 100% idêntico entre Admin e Barbeiro */}
+            {tenantSlug && (
+              <div className="mt-4">
+                <BarberShareLinkCard
+                  tenantSlug={tenantSlug}
+                  tenantName={tenantName}
+                  barberName={profileName}
+                />
+              </div>
+            )}
+          </div>
+
+          <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+          <input ref={bannerInputRef} type="file" accept="image/*" onChange={handleBannerChange} className="hidden" />
+
+          {/* ═══ ACESSOS PRINCIPAIS ESTRATÉGICOS (PADRÃO DUB FIDELIDADE & PLANOS) ═══ */}
+          <ProfileQuickActionCards
+            onDisparoClick={() => setShowWhenToSend(true)}
+            onWhatsAppClick={() => navigate(`${basePath}/whatsapp`)}
+            onCampanhasClick={() => navigate(`${basePath}/promocoes`)}
+          />
+
+          {/* ═══ BANNER DE CONFIGURAÇÃO INICIAL (SE HOUVER ETAPAS PENDENTES) ═══ */}
+          <div className="mt-4 mx-5">
+            <SetupCompletionBanner
+              percentage={setupCompletion.percentage}
+              steps={setupCompletion.steps}
+              loading={setupCompletion.loading}
+              variant="detailed"
+              defaultExpanded={false}
+            />
+          </div>
+
+          {/* ═══ ITENS E SEÇÕES ESTRATÉGICAS DO PERFIL (PADRÃO APPLE HIG) ═══ */}
+          <div className="mt-5 mx-5 space-y-6">
+            {/* Configurações Gerais — item direto sem título redundante */}
+            <div className="divide-y divide-border/25">
+              <ProfileMenuItem
+                label="Configurações gerais"
+                description="Horários, serviços, clientes, equipe e dados"
+                pendingCount={companyPendingCount}
+                onClick={handleConfigBarbeariaClick}
+              />
+              <ProfileMenuItem
+                label="Relatórios"
+                description="Estatísticas, faturamento e desempenho"
+                onClick={() => navigate(`${basePath}/relatorios`)}
+              />
+            </div>
+
+            {/* ═══ BANNER DO INSTAGRAM ═══ */}
+            <ProfileInstagramBanner
+              barbeiroId={effectiveBarbeiroId}
+              basePath={basePath}
+            />
+
+            {/* ═══ CARROSSEL DO PORTFÓLIO ═══ */}
+            <ProfilePortfolioCarousel
+              barbeiroId={effectiveBarbeiroId}
+              tenantId={tenantId}
+              basePath={basePath}
+            />
+
+            {/* ═══ SUPORTE ESTRATÉGICO ═══ */}
             <button
               type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="relative flex-shrink-0 -mt-12 rounded-full group active:scale-[0.97] transition-transform cursor-pointer"
-              aria-label="Editar foto de perfil"
+              onClick={() =>
+                window.open(
+                  "https://wa.me/5511963390043?text=" +
+                  encodeURIComponent("Olá! Preciso de suporte no app DUB 🙏"),
+                  "_blank",
+                  "noopener,noreferrer"
+                )
+              }
+              className="w-full rounded-2xl border border-border/40 bg-secondary/30 hover:bg-secondary/50 p-3.5 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] group shadow-xs cursor-pointer"
             >
-              <Avatar className="h-[98px] w-[98px] border-[3.5px] border-background shadow-[0_10px_28px_rgba(0,0,0,0.16)]">
-                <AvatarImage src={avatarUrl || undefined} alt="Admin" className="object-cover" />
-                <AvatarFallback className="bg-secondary text-foreground text-2xl font-semibold">{initials}</AvatarFallback>
-              </Avatar>
-              <span
-                className="absolute bottom-0 right-0 h-8 w-8 rounded-full bg-foreground text-background border-[2.5px] border-background shadow-md flex items-center justify-center transition-transform duration-150 group-hover:scale-105"
-                aria-hidden="true"
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-full bg-secondary border border-border/50 flex items-center justify-center text-foreground shrink-0">
+                  <MessageSquare className="w-4 h-4 stroke-[2]" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[13.5px] font-medium text-foreground leading-tight">
+                    Precisa de ajuda?
+                  </p>
+                  <p className="text-[11.5px] text-muted-foreground mt-0.5 truncate">
+                    Fale com nosso time de atendimento no WhatsApp
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-muted-foreground/40 group-hover:text-foreground transition-colors shrink-0" />
+            </button>
+
+            {/* ═══ RODAPÉ: Sair da conta (esq) + Tema claro/escuro (dir) ═══ */}
+            <div className="pt-3 pb-2 flex items-center justify-between">
+              <button
+                onClick={async () => {
+                  if (loggingOut) return;
+                  setLoggingOut(true);
+                  try {
+                    await signOutAndClearDevice();
+                    toast.success("Sessão encerrada");
+                  } catch {
+                    toast.error("Erro ao sair");
+                    setLoggingOut(false);
+                  }
+                }}
+                disabled={loggingOut}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-[13px] font-medium text-accent-red hover:bg-accent-red/10 active:scale-[0.97] transition-all disabled:opacity-60"
               >
-                <Pencil className="w-3.5 h-3.5 stroke-[2.2]" />
-              </span>
-            </button>
+                {loggingOut
+                  ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  : <LogOut className="w-3.5 h-3.5" />}
+                Sair da conta
+              </button>
 
-            {/* Nome + subtítulo — posicionados totalmente abaixo da imagem de capa para leitura nítida */}
-            <div className="min-w-0 flex-1 pt-2.5 pb-1">
-              <h2 className="text-[20px] font-bold text-foreground leading-tight truncate">
-                {profileName || "Administrador"}
-              </h2>
-              <div className="flex items-center gap-2 mt-1">
-                {tenantName && (
-                  <span className="text-[12.5px] text-muted-foreground truncate">
-                    {tenantName}
-                  </span>
-                )}
-                {tenantName && (
-                  <span className="text-muted-foreground/30 text-[10px]">•</span>
-                )}
-                <span className="inline-flex items-center gap-1 text-[11.5px] text-muted-foreground shrink-0">
-                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                  <span className="font-semibold text-foreground">4.9</span>
-                </span>
-                {unitsCount > 1 && (
-                  <>
-                    <span className="text-muted-foreground/30 text-[10px]">•</span>
-                    <span className="text-[11px] text-muted-foreground shrink-0">
-                      {unitsCount} unidades
-                    </span>
-                  </>
-                )}
-              </div>
+              <ThemeSegmentedToggle />
             </div>
           </div>
-
-          {/* Link de agendamento — 100% idêntico entre Admin e Barbeiro */}
-          {tenantSlug && (
-            <div className="mt-4">
-              <BarberShareLinkCard
-                tenantSlug={tenantSlug}
-                tenantName={tenantName}
-                barberName={profileName}
-              />
-            </div>
-          )}
-        </div>
-
-        <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
-        <input ref={bannerInputRef} type="file" accept="image/*" onChange={handleBannerChange} className="hidden" />
-
-        {/* ═══ ACESSOS PRINCIPAIS ESTRATÉGICOS (3 CARDS MINIMALISTAS COM ILUSTRAÇÕES 3D DUB) ═══ */}
-        <div className="grid grid-cols-3 gap-2.5 mt-5 mx-5">
-          {/* Card 1: Disparo */}
-          <button
-            type="button"
-            onClick={() => setShowWhenToSend(true)}
-            className="group relative flex flex-col justify-between p-3 rounded-2xl bg-card border border-border/50 hover:bg-secondary/40 active:scale-[0.98] transition-transform duration-100 shadow-xs text-left min-h-[120px] cursor-pointer touch-manipulation"
-          >
-            <div className="w-11 h-11 flex items-center justify-start">
-              <img
-                src={icon3dDisparo}
-                alt="Disparo"
-                className="w-11 h-11 object-contain select-none pointer-events-none transition-transform duration-200 group-hover:scale-105"
-                loading="eager"
-                decoding="sync"
-              />
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between gap-1 w-full">
-                <span className="text-[13.5px] font-semibold text-foreground tracking-tight block leading-tight">
-                  Disparo
-                </span>
-                <ArrowRight className="w-3.5 h-3.5 text-muted-foreground/60 transition-transform duration-200 group-hover:translate-x-0.5" />
-              </div>
-              <span className="text-[11px] text-muted-foreground block truncate mt-1 font-normal">
-                Mensagens em massa
-              </span>
-            </div>
-          </button>
-
-          {/* Card 2: WhatsApp */}
-          <button
-            type="button"
-            onClick={() => navigate(`${basePath}/whatsapp`)}
-            className="group relative flex flex-col justify-between p-3 rounded-2xl bg-card border border-border/50 hover:bg-secondary/40 active:scale-[0.98] transition-transform duration-100 shadow-xs text-left min-h-[120px] cursor-pointer touch-manipulation"
-          >
-            <div className="w-11 h-11 flex items-center justify-start">
-              <img
-                src={icon3dWhatsapp}
-                alt="WhatsApp"
-                className="w-11 h-11 object-contain select-none pointer-events-none transition-transform duration-200 group-hover:scale-105"
-                loading="eager"
-                decoding="sync"
-              />
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between gap-1 w-full">
-                <span className="text-[13.5px] font-semibold text-foreground tracking-tight block leading-tight">
-                  WhatsApp
-                </span>
-                <ArrowRight className="w-3.5 h-3.5 text-muted-foreground/60 transition-transform duration-200 group-hover:translate-x-0.5" />
-              </div>
-              <span className="text-[11px] text-muted-foreground block truncate mt-1 font-normal">
-                Atendimento
-              </span>
-            </div>
-          </button>
-
-          {/* Card 3: Campanhas & Promoções */}
-          <button
-            type="button"
-            onClick={() => navigate(`${basePath}/promocoes`)}
-            className="group relative flex flex-col justify-between p-3 rounded-2xl bg-card border border-border/50 hover:bg-secondary/40 active:scale-[0.98] transition-transform duration-100 shadow-xs text-left min-h-[120px] cursor-pointer touch-manipulation"
-          >
-            <div className="w-11 h-11 flex items-center justify-start">
-              <img
-                src={icon3dCampanhas}
-                alt="Campanhas"
-                className="w-11 h-11 object-contain select-none pointer-events-none transition-transform duration-200 group-hover:scale-105"
-                loading="eager"
-                decoding="sync"
-              />
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between gap-1 w-full">
-                <span className="text-[13.5px] font-semibold text-foreground tracking-tight block leading-tight">
-                  Campanhas
-                </span>
-                <ArrowRight className="w-3.5 h-3.5 text-muted-foreground/60 transition-transform duration-200 group-hover:translate-x-0.5" />
-              </div>
-              <span className="text-[11px] text-muted-foreground block truncate mt-1 font-normal">
-                Promoções
-              </span>
-            </div>
-          </button>
-        </div>
-
-        {/* ═══ BANNER DE CONFIGURAÇÃO INICIAL (SE HOUVER ETAPAS PENDENTES) ═══ */}
-        <div className="mt-4 mx-5">
-          <SetupCompletionBanner
-            percentage={setupCompletion.percentage}
-            steps={setupCompletion.steps}
-            loading={setupCompletion.loading}
-            variant="detailed"
-            defaultExpanded={false}
-          />
-        </div>
-
-        {/* ═══ ITENS E SEÇÕES ESTRATÉGICAS DO PERFIL (PADRÃO APPLE HIG) ═══ */}
-        <div className="mt-5 mx-5 space-y-6">
-          {/* Configurações Gerais — item direto sem título redundante */}
-          <div className="divide-y divide-border/25">
-            <ProfileMenuItem
-              label="Configurações gerais"
-              description="Horários, serviços, clientes, equipe e dados"
-              pendingCount={companyPendingCount}
-              onClick={handleConfigBarbeariaClick}
-            />
-            <ProfileMenuItem
-              label="Relatórios"
-              description="Estatísticas, faturamento e desempenho"
-              onClick={() => navigate(`${basePath}/relatorios`)}
-            />
-          </div>
-
-          {/* ═══ BANNER DO INSTAGRAM ═══ */}
-          <ProfileInstagramBanner
-            barbeiroId={effectiveBarbeiroId}
-            basePath={basePath}
-          />
-
-          {/* ═══ CARROSSEL DO PORTFÓLIO ═══ */}
-          <ProfilePortfolioCarousel
-            barbeiroId={effectiveBarbeiroId}
-            tenantId={tenantId}
-            basePath={basePath}
-          />
-
-          {/* ═══ SUPORTE ESTRATÉGICO ═══ */}
-          <button
-            type="button"
-            onClick={() =>
-              window.open(
-                "https://wa.me/5511963390043?text=" +
-                encodeURIComponent("Olá! Preciso de suporte no app DUB 🙏"),
-                "_blank",
-                "noopener,noreferrer"
-              )
-            }
-            className="w-full rounded-2xl border border-border/40 bg-secondary/30 hover:bg-secondary/50 p-3.5 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] group shadow-xs cursor-pointer"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-full bg-secondary border border-border/50 flex items-center justify-center text-foreground shrink-0">
-                <MessageSquare className="w-4 h-4 stroke-[2]" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-[13.5px] font-medium text-foreground leading-tight">
-                  Precisa de ajuda?
-                </p>
-                <p className="text-[11.5px] text-muted-foreground mt-0.5 truncate">
-                  Fale com nosso time de atendimento no WhatsApp
-                </p>
-              </div>
-            </div>
-            <ChevronRight className="w-4 h-4 text-muted-foreground/40 group-hover:text-foreground transition-colors shrink-0" />
-          </button>
-
-          {/* ═══ RODAPÉ: Sair da conta (esq) + Tema claro/escuro (dir) ═══ */}
-          <div className="pt-3 pb-2 flex items-center justify-between">
-            <button
-              onClick={async () => {
-                if (loggingOut) return;
-                setLoggingOut(true);
-                try {
-                  await signOutAndClearDevice();
-                  toast.success("Sessão encerrada");
-                } catch {
-                  toast.error("Erro ao sair");
-                  setLoggingOut(false);
-                }
-              }}
-              disabled={loggingOut}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-[13px] font-medium text-accent-red hover:bg-accent-red/10 active:scale-[0.97] transition-all disabled:opacity-60"
-            >
-              {loggingOut
-                ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                : <LogOut className="w-3.5 h-3.5" />}
-              Sair da conta
-            </button>
-
-            <ThemeSegmentedToggle />
-          </div>
-        </div>
         </div>
       </div>
 
