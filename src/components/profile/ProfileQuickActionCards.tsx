@@ -26,6 +26,22 @@ function DubRedSparkTicks({ className }: { className?: string }) {
   );
 }
 
+function DubMegaphoneUpTicks({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 22 18"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={cn("w-4.5 h-4 pointer-events-none select-none", className)}
+      aria-hidden="true"
+    >
+      <path d="M5.5 13.5L3.2 7.2" stroke="#DC2626" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M11 12.2L11 3.8" stroke="#DC2626" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M16.5 13.5L18.8 7.2" stroke="#DC2626" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 const CARD_ITEMS = [
   {
     key: "disparo",
@@ -34,6 +50,7 @@ const CARD_ITEMS = [
     cta: "Enviar",
     icon: icon3dDisparo,
     featured: true,
+    showTicks: true,
   },
   {
     key: "whatsapp",
@@ -42,6 +59,7 @@ const CARD_ITEMS = [
     cta: "Abrir",
     icon: icon3dWhatsapp,
     featured: false,
+    showTicks: false,
   },
   {
     key: "campanhas",
@@ -50,6 +68,7 @@ const CARD_ITEMS = [
     cta: "Ativar",
     icon: icon3dCampanhas,
     featured: false,
+    showTicks: true,
   },
 ] as const;
 
@@ -84,17 +103,22 @@ export function ProfileQuickActionCards({
               : "bg-gradient-to-br from-white via-white to-[#F6F6F8] dark:from-card dark:via-card dark:to-white/[0.03]"
           )}
         >
-          {/* Topo: Objeto 3D DUB fosco preto/vermelho + traços sutis característicos */}
+          {/* Topo: Objeto 3D DUB + 3 risquinhos animados quando aplicável */}
           <div className="relative flex items-start justify-between w-full pb-2.5">
-            <img
-              src={item.icon}
-              alt={item.title}
-              className="w-11 h-11 object-contain select-none pointer-events-none transition-transform duration-200 group-hover:scale-105"
-              loading="eager"
-              decoding="sync"
-            />
-            {item.featured && (
-              <DubRedSparkTicks className="-mt-0.5 -mr-0.5 opacity-90" />
+            <div className="relative">
+              <img
+                src={item.icon}
+                alt={item.title}
+                className="w-11 h-11 object-contain select-none pointer-events-none transition-transform duration-200 group-hover:scale-105"
+                loading="eager"
+                decoding="sync"
+              />
+              {item.key === "campanhas" && (
+                <DubMegaphoneUpTicks className="absolute -top-2 left-6 w-4 h-3.5 rotate-[14deg] opacity-95" />
+              )}
+            </div>
+            {item.key === "disparo" && (
+              <DubRedSparkTicks className="-mt-0.5 -mr-0.5 opacity-95" />
             )}
           </div>
 

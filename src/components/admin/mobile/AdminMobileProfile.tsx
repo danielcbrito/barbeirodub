@@ -382,7 +382,7 @@ export function AdminMobileProfile({ basePath = "/admin", isTenant = false }: Ad
                   <AvatarFallback className="bg-secondary text-foreground text-2xl font-semibold">{initials}</AvatarFallback>
                 </Avatar>
                 <span
-                  className="absolute bottom-0 right-0 h-8 w-8 rounded-full bg-foreground text-background border-[2.5px] border-background shadow-md flex items-center justify-center transition-transform duration-150 group-hover:scale-105"
+                  className="absolute bottom-0 right-0 h-8 w-8 rounded-full bg-[#DC2626] text-white border-[2.5px] border-background shadow-md flex items-center justify-center transition-transform duration-150 group-hover:scale-105"
                   aria-hidden="true"
                 >
                   <Pencil className="w-3.5 h-3.5 stroke-[2.2]" />
