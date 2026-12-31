@@ -323,6 +323,22 @@ export function BarberMobileProfile({
       <div className="min-h-[var(--app-height,100vh)] flex flex-col bg-transparent text-foreground">
         {/* ═══ BANNER FULL-BLEED NO TOPO (até a borda física atrás da barra de status) ═══ */}
         <div className="relative isolate bg-[#141418]">
+          {/* Superfície fixa no topo com a imagem do banner: faz o banner invadir a área da
+             status bar (horário, sinal, bateria) na PWA iOS standalone. Ancora o
+             fixedContainerEdges do WebKit (superfície opaca na borda superior) para que os
+             indicadores fiquem sobrepostos ao banner e o app use 100% da tela. */}
+          <div
+            className="fixed top-0 left-0 right-0 z-[50] pointer-events-none"
+            aria-hidden="true"
+            style={{
+              height: `env(safe-area-inset-top, 0px)`,
+              backgroundColor: "#141418",
+              backgroundImage: `url(${bannerUrl || defaultProfileBanner})`,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+              backgroundRepeat: "no-repeat",
+            }}
+          />
           <div
             className="relative w-full overflow-hidden bg-[#141418] border-b border-black/[0.06] dark:border-white/[0.08] pointer-events-none"
             style={{ height: "calc(7.5rem + var(--app-safe-top, env(safe-area-inset-top, 0px)))" }}

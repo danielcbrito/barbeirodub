@@ -324,8 +324,11 @@ function AppRoutes() {
 
   return (
     <>
-      {/* Superfície opaca fixa no topo (WebKit fixedContainerEdges) — sem sombra/blur da status bar */}
-      {location.pathname !== "/" && (
+      {/* Superfície opaca fixa no topo (WebKit fixedContainerEdges) — sem sombra/blur da status bar.
+         Na aba Mais/Perfil ela não é renderizada aqui: o BarberMobileProfile coloca o próprio banner
+         como superfície fixa opaca no topo, para o banner invadir a área da status bar (horário,
+         sinal, bateria) com os indicadores sobrepostos (app em 100% da tela). */}
+      {location.pathname !== "/" && !isProfile && (
         <div
           className="fixed top-0 left-0 right-0 z-[35]"
           style={{
